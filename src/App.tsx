@@ -41,6 +41,8 @@ import { RuletaView } from './components/RuletaView';
 import { MobileAsistenteView } from './components/MobileAsistenteView';
 import { PantallaView } from './components/PantallaView';
 import { ConfirmModal } from './components/ConfirmModal';
+import { UpdateModal } from './components/UpdateModal';
+import { AppUpdateInfo, checkLatestRelease } from './utils/updateChecker';
 
 const VISTA_LABELS: Record<Exclude<VistaActiva, 'inicio'>, string> = {
   registro: 'Registro por reunión',
@@ -86,7 +88,21 @@ export default function App() {
 
   const [showDeleteSampleConfirm, setShowDeleteSampleConfirm] = useState(false);
   const [pantallaBanner, setPantallaBanner] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
   const pantallaLinkRef = useRef<HTMLAnchorElement>(null);
+
+  // Silent update check against GitHub Releases
+  useEffect(() => {
+    if (isPantallaRoute) return;
+    const controller = new AbortController();
+    checkLatestRelease(controller.signal).then((info) => {
+      if (info) {
+        setUpdateInfo(info);
+      }
+    });
+    return () => controller.abort();
+  }, [isPantallaRoute]);
 
   // Hash route listener for #pantalla
   useEffect(() => {
@@ -348,6 +364,15 @@ export default function App() {
                   </button>
                 </div>
               )}
+              {updateInfo && (
+                <button
+                  type="button"
+                  onClick={() => setShowUpdateModal(true)}
+                  className="inline-flex min-h-[40px] items-center justify-center gap-2 self-start rounded-full border border-emerald-500/70 bg-[#111916] px-4 py-1.5 text-[14px] font-semibold text-emerald-300 transition-colors hover:border-emerald-400 hover:bg-[#16231e] hover:text-emerald-200 whitespace-nowrap shrink-0 md:self-auto"
+                >
+                  Versión nueva {updateInfo.version}
+                </button>
+              )}
               <span className="hidden whitespace-nowrap text-[14px] font-normal text-[#6b7280] no-underline transition-colors hover:text-[#9ca3af] md:inline">
                 ‹ Creado por: Bryan Ceron
               </span>
@@ -367,6 +392,8 @@ export default function App() {
             ejemploCargado={ejemploCargado}
             onImportBackup={handleImportBackup}
             onDeleteSampleData={() => setShowDeleteSampleConfirm(true)}
+            updateInfo={updateInfo}
+            onOpenUpdateModal={() => setShowUpdateModal(true)}
           />
         )}
 
@@ -444,6 +471,11 @@ export default function App() {
         confirmLabel="Borrar datos de ejemplo"
         onConfirm={handleConfirmDeleteSampleData}
         onCancel={() => setShowDeleteSampleConfirm(false)}
+      />
+
+      <UpdateModal
+        updateInfo={showUpdateModal ? updateInfo : null}
+        onClose={() => setShowUpdateModal(false)}
       />
     </div>
   );

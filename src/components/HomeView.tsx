@@ -1,6 +1,7 @@
 import React from 'react';
 import { MiembroComite, TurnoComite, VistaActiva } from '../types';
 import { getTodayMadridISO } from '../utils/dates';
+import { AppUpdateInfo } from '../utils/updateChecker';
 
 interface HomeViewProps {
   onNavigate: (vista: VistaActiva) => void;
@@ -10,6 +11,8 @@ interface HomeViewProps {
   ejemploCargado?: boolean;
   onImportBackup?: (json: string) => void;
   onDeleteSampleData?: () => void;
+  updateInfo?: AppUpdateInfo | null;
+  onOpenUpdateModal?: () => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -17,6 +20,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   turnos,
   miembros,
   pendientesCount,
+  updateInfo,
+  onOpenUpdateModal,
 }) => {
   const hoy = getTodayMadridISO();
   const turnosHoy = turnos.filter((t) => t.fecha === hoy);
@@ -32,10 +37,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[1900px] flex-col px-[24px] pt-3">
-      <div className="mb-2">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
         <span className="text-[14px] font-normal text-[#6b7280] no-underline transition-colors hover:text-[#9ca3af]">
           ‹ Creado por: Bryan Ceron
         </span>
+        {updateInfo && onOpenUpdateModal && (
+          <button
+            type="button"
+            onClick={onOpenUpdateModal}
+            className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-full border border-emerald-500/70 bg-[#111916] px-4 py-1.5 text-[14px] font-semibold text-emerald-300 transition-colors hover:border-emerald-400 hover:bg-[#16231e] hover:text-emerald-200 whitespace-nowrap shrink-0"
+          >
+            Versión nueva {updateInfo.version}
+          </button>
+        )}
       </div>
 
       {/* Header row */}
