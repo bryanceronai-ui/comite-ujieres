@@ -1,7 +1,7 @@
 export const APP_VERSION = '1.0.0';
 
 export const GITHUB_RELEASES_LATEST_URL =
-  'https://api.github.com/repos/bryanceronai-ui/comite-de-ujieres/releases/latest';
+  'https://api.github.com/repos/bryanceronai-ui/comite-ujieres/releases/latest';
 
 export interface AppUpdateInfo {
   version: string;
