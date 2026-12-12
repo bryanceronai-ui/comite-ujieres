@@ -1,24 +1,28 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pencil, X, Plus, Minus, Trash2, Check, Mail, LogOut } from 'lucide-react';
-import { User } from 'firebase/auth';
-import { AjustesPantalla, ConfigEmailAsistencia, RegistroAsistencia } from '../types';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  Pencil,
+  X,
+  Plus,
+  Minus,
+  Trash2,
+  Check,
+  Download,
+  FileUp,
+  Share2,
+} from 'lucide-react';
+import { AjustesPantalla, PerfilIglesia, RegistroAsistencia } from '../types';
 import { formatFechaLarga, getTodayMadridISO } from '../utils/dates';
+import { DEFAULT_PERFIL_IGLESIA, generateId } from '../utils/storage';
 import {
-  generateId,
-  loadConfigEmailAsistencia,
-  saveConfigEmailAsistencia,
-} from '../utils/storage';
-import {
-  buildAttendanceSummary,
-  getAccessToken,
-  googleSignIn,
-  initAuth,
-  isValidEmailAddress,
-  logoutGmail,
-  sendAttendanceEmail,
-} from '../utils/gmailIntegration';
+  AttendanceExportLabels,
+  generateAndDownloadAttendanceReport,
+} from '../utils/attendanceExport';
+import { exportRegistrosPdf } from '../utils/registrosPdfExport';
 import { ConfirmModal } from './ConfirmModal';
 import { PantallaModal } from './PantallaModal';
+import { RegistroImportModal } from './RegistroImportModal';
+import { useI18n } from '../utils/i18n';
+import { useHoverTip } from '../utils/useHoverTip';
 
 interface RegistroViewProps {
   registros: RegistroAsistencia[];
@@ -26,6 +30,7 @@ interface RegistroViewProps {
   rotulosGrupos: string[];
   ajustesPantalla: AjustesPantalla;
   pantallaActual: RegistroAsistencia | null;
+  perfilIglesia?: PerfilIglesia;
   onSaveRegistros: (next: RegistroAsistencia[]) => void;
   onSaveTiposCulto: (next: string[]) => void;
   onSaveRotulosGrupos: (next: string[]) => void;
@@ -40,6 +45,7 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
   rotulosGrupos,
   ajustesPantalla,
   pantallaActual,
+  perfilIglesia = DEFAULT_PERFIL_IGLESIA,
   onSaveRegistros,
   onSaveTiposCulto,
   onSaveRotulosGrupos,
@@ -47,6 +53,8 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
   onSendToPantalla,
   onOpenPantallaWindow,
 }) => {
+  const { t } = useI18n();
+  const tip = useHoverTip();
   const [fecha, setFecha] = useState<string>(() => getTodayMadridISO());
   const [cantidadesGrupos, setCantidadesGrupos] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
@@ -59,68 +67,22 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
   const [nota, setNota] = useState<string>('');
   const [editingId, setEditingId] = useState<string | null>(null);
 
+  // Edit Attendance Modal state (opened from table pencil icon)
+  const [editModalRecord, setEditModalRecord] = useState<RegistroAsistencia | null>(null);
+  const [editFecha, setEditFecha] = useState<string>('');
+  const [editGruposKeys, setEditGruposKeys] = useState<string[]>([]);
+  const [editCantidades, setEditCantidades] = useState<Record<string, string>>({});
+  const [editTipoCulto, setEditTipoCulto] = useState<string>('Sin especificar');
+  const [editNota, setEditNota] = useState<string>('');
+  const [editErrorMsg, setEditErrorMsg] = useState<string | null>(null);
+
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
-
-  // Correo (Gmail por iglesia)
-  const [emailConfig, setEmailConfig] = useState<ConfigEmailAsistencia>(() =>
-    loadConfigEmailAsistencia()
-  );
-  const [gmailUser, setGmailUser] = useState<User | null>(null);
-  const [gmailToken, setGmailToken] = useState<string | null>(() => getAccessToken());
-  const [isLoggingInGmail, setIsLoggingInGmail] = useState(false);
-  const [gmailAuthError, setGmailAuthError] = useState<string | null>(null);
-  const [pendingEmailRecord, setPendingEmailRecord] = useState<RegistroAsistencia | null>(null);
-  const [isSendingEmail, setIsSendingEmail] = useState(false);
-  const [sendEmailError, setSendEmailError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const unsubscribe = initAuth(
-      (user, token) => {
-        setGmailUser(user);
-        setGmailToken(token);
-      },
-      () => {
-        setGmailUser(null);
-        setGmailToken(null);
-      }
-    );
-    return unsubscribe;
-  }, []);
-
-  const updateEmailConfig = (patch: Partial<ConfigEmailAsistencia>) => {
-    setEmailConfig((prev) => {
-      const next = { ...prev, ...patch };
-      saveConfigEmailAsistencia(next);
-      return next;
-    });
-  };
-
-  const handleConnectGmail = async () => {
-    setGmailAuthError(null);
-    setIsLoggingInGmail(true);
-    try {
-      const res = await googleSignIn();
-      setGmailUser(res.user);
-      setGmailToken(res.accessToken);
-    } catch (err: unknown) {
-      const code = (err as { code?: string })?.code;
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        setGmailAuthError('Inicio de sesión cancelado.');
-      } else {
-        setGmailAuthError('No se pudo conectar con Google. Inténtalo de nuevo.');
-      }
-    } finally {
-      setIsLoggingInGmail(false);
-    }
-  };
-
-  const handleDisconnectGmail = async () => {
-    setGmailAuthError(null);
-    await logoutGmail();
-    setGmailUser(null);
-    setGmailToken(null);
-  };
+  const [tableNotice, setTableNotice] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [lastExportedFile, setLastExportedFile] = useState<File | null>(null);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tableNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Modals
   const [showPantallaModal, setShowPantallaModal] = useState(false);
@@ -128,6 +90,7 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
   const [pantallaModalMode, setPantallaModalMode] = useState<'config' | 'send'>('config');
   const [showRotulosModal, setShowRotulosModal] = useState(false);
   const [showCultosModal, setShowCultosModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<RegistroAsistencia | null>(null);
 
   // Editors for Rotulos & Tipos de culto
@@ -177,6 +140,31 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
     });
   };
 
+  const editTotalCalculated = useMemo(() => {
+    return editGruposKeys.reduce((acc, label) => {
+      const val = parseInt(editCantidades[label] || '0', 10);
+      return acc + (Number.isFinite(val) && val > 0 ? val : 0);
+    }, 0);
+  }, [editGruposKeys, editCantidades]);
+
+  const editCultOptions = useMemo(() => {
+    if (!editTipoCulto || tiposCulto.includes(editTipoCulto)) return tiposCulto;
+    return [editTipoCulto, ...tiposCulto];
+  }, [tiposCulto, editTipoCulto]);
+
+  const adjustEditGrupoCount = (label: string, delta: number) => {
+    setEditErrorMsg(null);
+    setEditCantidades((prev) => {
+      const current = parseInt(prev[label] || '0', 10);
+      const safeCurrent = Number.isFinite(current) && current > 0 ? current : 0;
+      const nextVal = Math.max(0, safeCurrent + delta);
+      return {
+        ...prev,
+        [label]: String(nextVal),
+      };
+    });
+  };
+
   const resetForm = () => {
     setEditingId(null);
     setFecha(getTodayMadridISO());
@@ -189,6 +177,82 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
     setNota('');
     setErrorMsg(null);
   };
+
+  const showSavedNotice = (message: string) => {
+    if (noticeTimerRef.current) {
+      clearTimeout(noticeTimerRef.current);
+    }
+    setSavedNotice(message);
+    noticeTimerRef.current = setTimeout(() => {
+      setSavedNotice(null);
+    }, 4500);
+  };
+
+  const showTableNotice = (message: string) => {
+    if (tableNoticeTimerRef.current) {
+      clearTimeout(tableNoticeTimerRef.current);
+    }
+    setTableNotice(message);
+    tableNoticeTimerRef.current = setTimeout(() => {
+      setTableNotice(null);
+      setLastExportedFile(null);
+    }, 6500);
+  };
+
+  const getExportLabels = (): AttendanceExportLabels => ({
+    appTitle: t('appTitle'),
+    reportTitle: t('reportTitle'),
+    dateLabel: t('date'),
+    cultLabel: t('cultType'),
+    totalLabel: t('total'),
+    noteLabel: t('noteCol'),
+    pastorLabel: t('pastorLabel'),
+    unspecifiedLabel: t('unspecified'),
+    attendeesFallbackLabel: t('attendanceHeading'),
+  });
+
+  const runAttendanceDownload = async (record: RegistroAsistencia) => {
+    setIsExporting(true);
+    try {
+      const { file } = await generateAndDownloadAttendanceReport(
+        record,
+        perfilIglesia,
+        getExportLabels()
+      );
+      setLastExportedFile(file);
+      showTableNotice(t('exportDownloadedPng'));
+    } catch {
+      setErrorMsg(t('exportDownloadError'));
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleShareLastFile = async () => {
+    if (!lastExportedFile) return;
+    if (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.share === 'function' &&
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files: [lastExportedFile] })
+    ) {
+      try {
+        await navigator.share({
+          files: [lastExportedFile],
+          title: t('reportTitle'),
+        });
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+      }
+    }
+  };
+
+  const canShareFiles =
+    Boolean(lastExportedFile) &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({ files: lastExportedFile ? [lastExportedFile] : [] });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -217,11 +281,9 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
       totalFinal += parsed;
     }
 
-    let savedRecord: RegistroAsistencia;
-
     if (editingId) {
       const existing = registros.find((r) => r.id === editingId);
-      savedRecord = {
+      const savedRecord: RegistroAsistencia = {
         id: editingId,
         fecha,
         modo: 'grupos',
@@ -233,10 +295,13 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
       };
       const updated = registros.map((r) => (r.id === editingId ? savedRecord : r));
       onSaveRegistros(updated);
-      setSavedNotice('Registro actualizado');
+      if (pantallaActual?.id === savedRecord.id) {
+        onSendToPantalla(savedRecord);
+      }
+      showSavedNotice(t('recordUpdated'));
       resetForm();
     } else {
-      savedRecord = {
+      const savedRecord: RegistroAsistencia = {
         id: generateId('reg'),
         fecha,
         modo: 'grupos',
@@ -247,7 +312,7 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
         creadoEn: new Date().toISOString(),
       };
       onSaveRegistros([savedRecord, ...registros]);
-      setSavedNotice('Asistencia guardada');
+      showSavedNotice(t('attendanceSaved'));
       // Keep date and reset quantities
       const resetGroups: Record<string, string> = {};
       rotulosGrupos.forEach((r) => {
@@ -256,84 +321,67 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
       setCantidadesGrupos(resetGroups);
       setNota('');
     }
-
-    const cleanDestino = emailConfig.destinoEmail.trim();
-    if (emailConfig.autoEnviar) {
-      if (!cleanDestino) {
-        setSavedNotice(
-          'Asistencia guardada. Indica el correo de la iglesia abajo si deseas enviarla.'
-        );
-      } else if (!isValidEmailAddress(cleanDestino)) {
-        setErrorMsg(
-          'La asistencia se guardó, pero el correo de destino no es válido. Revísalo antes de enviar.'
-        );
-      } else {
-        setSendEmailError(null);
-        setPendingEmailRecord(savedRecord);
-      }
-    }
-
-    setTimeout(() => setSavedNotice(null), 5000);
   };
 
-  const handleConfirmSendEmail = async () => {
-    if (!pendingEmailRecord) return;
-    const cleanDestino = emailConfig.destinoEmail.trim();
-    if (!isValidEmailAddress(cleanDestino)) {
-      setSendEmailError('El correo electrónico de destino no es válido.');
+  const handleSaveEditModal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editModalRecord) return;
+    setEditErrorMsg(null);
+
+    if (!editFecha) {
+      setEditErrorMsg('Selecciona una fecha válida.');
       return;
     }
 
-    setSendEmailError(null);
-    setIsSendingEmail(true);
-    try {
-      let token = gmailToken || getAccessToken();
-      let activeUser = gmailUser;
+    let totalFinal = 0;
+    const gruposFinal: Record<string, number> = {};
 
-      if (!token) {
-        const authResult = await googleSignIn();
-        token = authResult.accessToken;
-        activeUser = authResult.user;
-        setGmailUser(authResult.user);
-        setGmailToken(authResult.accessToken);
+    for (const label of editGruposKeys) {
+      const raw = (editCantidades[label] ?? '').trim();
+      if (raw === '') {
+        setEditErrorMsg(`Introduce un valor para «${label}» (puede ser 0).`);
+        return;
       }
-
-      await sendAttendanceEmail({
-        accessToken: token,
-        toEmail: cleanDestino,
-        fromEmail: activeUser?.email,
-        registro: pendingEmailRecord,
-      });
-
-      setPendingEmailRecord(null);
-      setSavedNotice(`Asistencia guardada y enviada a ${cleanDestino}`);
-      setTimeout(() => setSavedNotice(null), 5500);
-    } catch (err: unknown) {
-      const code = (err as { code?: string })?.code;
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        setSendEmailError('Se canceló el inicio de sesión con Google.');
-      } else {
-        setGmailToken(getAccessToken());
-        setSendEmailError(
-          err instanceof Error
-            ? err.message
-            : 'No se pudo enviar el correo. Revisa la conexión e inténtalo de nuevo.'
-        );
+      const parsed = Number(raw);
+      if (!Number.isInteger(parsed) || parsed < 0) {
+        setEditErrorMsg(`El valor de «${label}» no puede ser negativo.`);
+        return;
       }
-    } finally {
-      setIsSendingEmail(false);
+      gruposFinal[label] = parsed;
+      totalFinal += parsed;
     }
+
+    const updatedRecord: RegistroAsistencia = {
+      id: editModalRecord.id,
+      fecha: editFecha,
+      modo: 'grupos',
+      total: totalFinal,
+      grupos: gruposFinal,
+      tipoCulto: editTipoCulto || 'Sin especificar',
+      nota: editNota.trim() || undefined,
+      creadoEn: editModalRecord.creadoEn || new Date().toISOString(),
+    };
+
+    const nextRegistros = registros.map((r) =>
+      r.id === editModalRecord.id ? updatedRecord : r
+    );
+    onSaveRegistros(nextRegistros);
+
+    if (pantallaActual?.id === updatedRecord.id) {
+      onSendToPantalla(updatedRecord);
+    }
+    if (editingId === updatedRecord.id) {
+      resetForm();
+    }
+
+    setEditModalRecord(null);
+    showSavedNotice(t('recordUpdated'));
   };
 
   const handleEditRow = (reg: RegistroAsistencia) => {
-    setEditingId(reg.id);
-    setFecha(reg.fecha);
-    setTipoCulto(reg.tipoCulto || 'Sin especificar');
-    setNota(reg.nota || '');
-    setErrorMsg(null);
-    setSavedNotice(null);
-
+    const keys: string[] = [...rotulosGrupos];
     const nextG: Record<string, string> = {};
+
     if (reg.modo === 'simple') {
       rotulosGrupos.forEach((label, index) => {
         nextG[label] = index === 0 ? String(reg.total) : '0';
@@ -342,14 +390,25 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
       rotulosGrupos.forEach((label) => {
         nextG[label] = String(reg.grupos?.[label] ?? 0);
       });
-      // Also preserve any historical group label from that record
       if (reg.grupos) {
         Object.entries(reg.grupos).forEach(([k, v]) => {
-          if (!(k in nextG)) nextG[k] = String(v);
+          if (!keys.includes(k)) {
+            keys.push(k);
+          }
+          if (!(k in nextG)) {
+            nextG[k] = String(v);
+          }
         });
       }
     }
-    setCantidadesGrupos(nextG);
+
+    setEditModalRecord(reg);
+    setEditFecha(reg.fecha);
+    setEditTipoCulto(reg.tipoCulto || 'Sin especificar');
+    setEditNota(reg.nota || '');
+    setEditGruposKeys(keys);
+    setEditCantidades(nextG);
+    setEditErrorMsg(null);
   };
 
   const handleConfirmDelete = () => {
@@ -358,6 +417,9 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
     onSaveRegistros(next);
     if (editingId === deleteTarget.id) {
       resetForm();
+    }
+    if (editModalRecord?.id === deleteTarget.id) {
+      setEditModalRecord(null);
     }
     if (pantallaActual?.id === deleteTarget.id) {
       onSendToPantalla(null);
@@ -459,13 +521,13 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1900px] px-[24px] py-6">
-      <div className="flex flex-col items-start gap-[24px] md:flex-row">
+    <div className="w-full px-4 py-6 sm:px-[24px]">
+      <div className="flex flex-col items-start gap-[24px] lg:flex-row">
         {/* Left Panel: Registrar asistencia */}
-        <section className="w-full rounded-xl border border-[#242832] bg-[#1a1d24] p-[28px] md:w-[420px] md:shrink-0">
+        <section className="w-full rounded-xl border border-[#242832] bg-[#1a1d24] p-5 sm:p-[28px] lg:w-[410px] xl:w-[440px] lg:shrink-0">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[24px] font-bold text-white">
-              {editingId ? 'Editar registro' : 'Registrar asistencia'}
+              {editingId ? t('editRecord') : t('registerAttendance')}
             </h2>
             {editingId && (
               <button
@@ -473,7 +535,7 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
                 onClick={resetForm}
                 className="text-[15px] text-[#9ca3b0] underline underline-offset-2 hover:text-white"
               >
-                Cancelar edición
+                {t('cancel')}
               </button>
             )}
           </div>
@@ -481,8 +543,8 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
           <form onSubmit={handleSubmit} className="mt-5 space-y-5">
             {/* Fecha */}
             <div>
-              <label htmlFor="reg-fecha" className="block text-[15px] text-[#9ca3b0]">
-                Fecha
+              <label htmlFor="reg-fecha" className="block text-[16px] font-medium text-[#c4cad6]">
+                {t('date')}
               </label>
               <input
                 id="reg-fecha"
@@ -558,13 +620,17 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
                 <button
                   type="button"
                   onClick={handleOpenRotulos}
-                  className="text-[15px] font-medium text-[#F2A65A] underline decoration-[#F2A65A]/50 underline-offset-4 transition-colors hover:text-[#f6b879]"
+                  title={tip(
+                    'Editar rótulos: añade, renombra o quita los grupos del conteo',
+                    'Edit labels: add, rename or remove attendance groups'
+                  )}
+                  className="text-[16px] font-medium text-[#F2A65A] underline decoration-[#F2A65A]/50 underline-offset-4 transition-colors hover:text-[#f6b879]"
                 >
-                  Editar rótulos
+                  {t('editLabels')}
                 </button>
-                <span className="text-[15px] text-[#9ca3b0]">
-                  Total:{' '}
-                  <strong className="font-mono-tabular text-[20px] font-bold text-white">
+                <span className="text-[16px] text-[#b4bac6]">
+                  {t('total')}:{' '}
+                  <strong className="font-mono-tabular text-[22px] font-bold text-white">
                     {totalPorGrupos}
                   </strong>
                 </span>
@@ -573,8 +639,8 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
 
             {/* Tipo de culto */}
             <div>
-              <label htmlFor="reg-tipo-culto" className="block text-[15px] text-[#9ca3b0]">
-                Tipo de culto
+              <label htmlFor="reg-tipo-culto" className="block text-[16px] font-medium text-[#c4cad6]">
+                {t('cultType')}
               </label>
               <select
                 id="reg-tipo-culto"
@@ -582,9 +648,9 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
                 onChange={(e) => setTipoCulto(e.target.value)}
                 className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white focus:border-[#F2A65A] focus:outline-hidden"
               >
-                {tiposCulto.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
+                {tiposCulto.map((tOpt) => (
+                  <option key={tOpt} value={tOpt}>
+                    {tOpt === 'Sin especificar' ? t('unspecified') : tOpt}
                   </option>
                 ))}
               </select>
@@ -592,121 +658,30 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
                 <button
                   type="button"
                   onClick={handleOpenCultos}
-                  className="text-[15px] font-medium text-[#F2A65A] underline decoration-[#F2A65A]/50 underline-offset-4 transition-colors hover:text-[#f6b879]"
+                  title={tip(
+                    'Editar tipos de culto: personaliza los nombres de cultos compartidos en toda la app',
+                    'Edit service types: customize service labels shared across the app'
+                  )}
+                  className="text-[16px] font-medium text-[#F2A65A] underline decoration-[#F2A65A]/50 underline-offset-4 transition-colors hover:text-[#f6b879]"
                 >
-                  Editar tipos de culto
+                  {t('editCultTypes')}
                 </button>
               </div>
             </div>
 
             {/* Nota */}
             <div>
-              <label htmlFor="reg-nota" className="block text-[15px] text-[#9ca3b0]">
-                Nota (opcional)
+              <label htmlFor="reg-nota" className="block text-[16px] font-medium text-[#c4cad6]">
+                {t('noteOptional')}
               </label>
               <input
                 id="reg-nota"
                 type="text"
                 value={nota}
                 onChange={(e) => setNota(e.target.value)}
-                placeholder="Quién predicó, quién dirigió, el tema..."
-                className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#5c6373] focus:border-[#F2A65A] focus:outline-hidden"
+                placeholder={t('notePlaceholder')}
+                className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#848d9e] focus:border-[#F2A65A] focus:outline-hidden"
               />
-            </div>
-
-            {/* Envío automático por correo (configurable por iglesia) */}
-            <div className="space-y-3 rounded-[12px] border border-[#282d39] bg-[#14171d] p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#e6e8ec]">
-                  <Mail className="h-4 w-4 text-[#F2A65A]" />
-                  Copia por correo (Gmail)
-                </span>
-                <label className="inline-flex cursor-pointer items-center gap-2 text-[14px] text-[#9ca3b0]">
-                  <input
-                    type="checkbox"
-                    checked={emailConfig.autoEnviar}
-                    onChange={(e) => updateEmailConfig({ autoEnviar: e.target.checked })}
-                    className="h-4 w-4 rounded border-[#2d3340] accent-[#F2A65A]"
-                  />
-                  Enviar al guardar
-                </label>
-              </div>
-
-              <div>
-                <label htmlFor="reg-email-destino" className="block text-[14px] text-[#9ca3b0]">
-                  Correo de la iglesia (destinatario)
-                </label>
-                <input
-                  id="reg-email-destino"
-                  type="email"
-                  value={emailConfig.destinoEmail}
-                  onChange={(e) => updateEmailConfig({ destinoEmail: e.target.value })}
-                  placeholder="ejemplo@iglesia.org"
-                  autoComplete="email"
-                  className="mt-1.5 min-h-[52px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] px-4 py-3 text-[16px] text-white placeholder:text-[#5c6373] focus:border-[#F2A65A] focus:outline-hidden"
-                />
-                <p className="mt-1.5 text-[13px] leading-snug text-[#8a91a0]">
-                  Cada iglesia escribe su propio correo y conecta su cuenta de Google.
-                </p>
-              </div>
-
-              {gmailUser && gmailToken ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5">
-                  <span className="truncate text-[14px] text-emerald-300">
-                    Gmail: <strong>{gmailUser.email}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleDisconnectGmail}
-                    className="inline-flex items-center gap-1 text-[13px] font-medium text-[#d4d8e0] underline underline-offset-2 hover:text-white"
-                  >
-                    <LogOut className="h-3.5 w-3.5" />
-                    Cambiar cuenta
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleConnectGmail}
-                  disabled={isLoggingInGmail}
-                  className="gsi-material-button inline-flex min-h-[48px] w-full items-center justify-center gap-3 rounded-[10px] border border-[#747775]/40 bg-white px-4 py-2 text-[15px] font-medium text-[#1f1f1f] transition-colors hover:bg-[#f2f4f8] disabled:opacity-60"
-                >
-                  <svg
-                    version="1.1"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 48 48"
-                    className="h-5 w-5 shrink-0"
-                    aria-hidden="true"
-                  >
-                    <path
-                      fill="#EA4335"
-                      d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
-                    />
-                    <path
-                      fill="#4285F4"
-                      d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
-                    />
-                    <path fill="none" d="M0 0h48v48H0z" />
-                  </svg>
-                  <span className="gsi-material-button-contents">
-                    {isLoggingInGmail ? 'Conectando...' : 'Sign in with Google'}
-                  </span>
-                </button>
-              )}
-
-              {gmailAuthError && (
-                <p className="text-[14px] text-red-400" role="alert">
-                  {gmailAuthError}
-                </p>
-              )}
             </div>
 
             {errorMsg && (
@@ -727,48 +702,99 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
                 type="submit"
                 className="min-h-[52px] w-full rounded-[12px] bg-[#F2A65A] px-[28px] text-[17px] font-semibold text-[#111318] transition-colors hover:bg-[#f5b473] whitespace-nowrap shrink-0 md:w-auto"
               >
-                {editingId ? 'Guardar cambios' : 'Guardar'}
+                {editingId ? t('saveChanges') : t('save')}
               </button>
             </div>
           </form>
         </section>
 
         {/* Right Panel: Registros */}
-        <section className="w-full min-w-0 flex-1 rounded-xl border border-[#242832] bg-[#1a1d24] p-[28px]">
-          <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:justify-between">
+        <section className="w-full min-w-0 flex-1 rounded-xl border border-[#242832] bg-[#1a1d24] p-5 sm:p-[28px]">
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
             <div className="flex flex-wrap items-baseline gap-3">
-              <h2 className="text-[24px] font-bold text-white">Registros</h2>
-              <span className="font-mono-tabular text-[15px] text-[#9ca3b0]">
-                {registros.length} {registros.length === 1 ? 'registro' : 'registros'} · Promedio:{' '}
+              <h2 className="text-[25px] font-bold text-white">{t('recordsTitle')}</h2>
+              <span className="font-mono-tabular text-[16px] text-[#b4bac6]">
+                {registros.length}{' '}
+                {registros.length === 1 ? t('recordSingular') : t('recordPlural')} ·{' '}
+                {t('average')}:{' '}
                 <strong className="font-semibold text-white">{promedio}</strong>
               </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {tableNotice && (
+                <div className="flex flex-wrap items-center gap-2.5 text-[15px] font-medium text-emerald-400">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Check className="h-4 w-4 shrink-0" />
+                    <span>{tableNotice}</span>
+                  </span>
+                  {canShareFiles && (
+                    <button
+                      type="button"
+                      onClick={handleShareLastFile}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[9px] border border-emerald-500/40 bg-emerald-500/10 px-3 text-[14px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20"
+                    >
+                      <Share2 className="h-4 w-4" />
+                      <span>{t('shareReport')}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowImportModal(true)}
+                title={tip(
+                  'Importar lista: carga registros de asistencia desde Excel, CSV, PDF, Word o texto pegado',
+                  'Import list: imports attendance records from Excel, CSV, PDF, Word, or pasted text'
+                )}
+                className="inline-flex h-[44px] items-center gap-2 rounded-full border border-[#F2A65A]/75 bg-[#211c14] px-4 text-[15px] font-medium text-[#F2A65A] transition-colors hover:bg-[#F2A65A]/20 whitespace-nowrap shrink-0"
+              >
+                <Download className="h-4 w-4" />
+                <span>Importar lista</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const file = exportRegistrosPdf({
+                    registros: sortedRegistros,
+                    perfil: perfilIglesia,
+                  });
+                  showTableNotice(`PDF descargado: ${file}`);
+                }}
+                title={tip(
+                  'Exportar PDF: descarga el historial completo de reuniones y asistencia en PDF',
+                  'Export PDF: downloads the full meeting attendance history as PDF'
+                )}
+                className="inline-flex h-[44px] items-center gap-2 rounded-full border border-[#38BDF8]/70 bg-[#14171d] px-4 text-[15px] font-medium text-[#38BDF8] transition-colors hover:bg-[#38BDF8]/15 whitespace-nowrap shrink-0"
+              >
+                <FileUp className="h-4 w-4" />
+                <span>Exportar PDF</span>
+              </button>
             </div>
           </div>
 
           {sortedRegistros.length === 0 ? (
             <div className="mt-6 rounded-lg border border-dashed border-[#2a2f3a] bg-[#14171d] px-6 py-12 text-center">
-              <p className="text-[18px] font-medium text-[#d4d8e0]">
-                Todavía no hay registros de asistencia
-              </p>
-              <p className="mt-1.5 text-[15px] text-[#8a91a0]">
-                Usa el formulario de la izquierda para guardar la primera reunión.
-              </p>
+              <p className="text-[19px] font-medium text-[#e6e8ec]">{t('noAttendanceYet')}</p>
+              <p className="mt-1.5 text-[16px] text-[#b0b7c4]">{t('noAttendanceHint')}</p>
             </div>
           ) : (
             <div className="mt-5 overflow-x-auto">
-              <table className="w-full min-w-[760px] border-collapse text-left text-[16px]">
+              <table className="w-full min-w-[660px] border-collapse text-left text-[16px]">
                 <thead>
-                  <tr className="border-b border-[#242832] text-[14px] font-semibold uppercase tracking-wider text-[#8a91a0]">
-                    <th className="py-3.5 pr-3">Fecha</th>
-                    <th className="px-3 py-3.5">Total</th>
-                    <th className="px-3 py-3.5">Detalle</th>
-                    <th className="px-3 py-3.5">Culto y nota</th>
-                    <th className="py-3.5 pl-3 text-right">Acciones</th>
+                  <tr className="border-b border-[#242832] text-[14px] font-semibold uppercase tracking-wider text-[#b0b7c4]">
+                    <th className="py-3.5 pr-2.5">{t('date')}</th>
+                    <th className="px-2.5 py-3.5">{t('total')}</th>
+                    <th className="px-2.5 py-3.5">{t('detailCol')}</th>
+                    <th className="px-2.5 py-3.5">{t('cultAndNoteCol')}</th>
+                    <th className="py-3.5 pl-2.5 text-right">{t('actionsCol')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#222630]">
                   {sortedRegistros.map((reg) => {
                     const isOnScreen = pantallaActual?.id === reg.id;
+                    const isEditingThis = editModalRecord?.id === reg.id || editingId === reg.id;
                     const detalleText =
                       reg.modo === 'grupos' && reg.grupos
                         ? Object.entries(reg.grupos)
@@ -780,60 +806,93 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
                       <tr
                         key={reg.id}
                         className={`transition-colors hover:bg-[#20242d] ${
-                          editingId === reg.id ? 'bg-[#F2A65A]/[0.06]' : ''
+                          isEditingThis ? 'bg-[#F2A65A]/[0.06]' : ''
                         }`}
                       >
-                        <td className="whitespace-nowrap py-[18px] pr-3 font-mono-tabular text-[16px] text-[#e6e8ec]">
+                        <td className="whitespace-nowrap py-[18px] pr-2.5 font-mono-tabular text-[16.5px] text-[#f1f3f7]">
                           {formatFechaLarga(reg.fecha)}
                         </td>
-                        <td className="whitespace-nowrap px-3 py-[18px] font-mono-tabular text-[20px] font-bold text-white">
+                        <td className="whitespace-nowrap px-2.5 py-[18px] font-mono-tabular text-[20px] font-bold text-white">
                           {reg.total}
                         </td>
-                        <td className="max-w-[260px] px-3 py-[18px] text-[16px] leading-snug text-[#8f96a4]">
+                        <td className="max-w-[240px] px-2.5 py-[18px] text-[15.5px] leading-snug text-[#b4bac6]">
                           {detalleText}
                         </td>
-                        <td className="px-3 py-[18px] text-[16px]">
-                          <div className="font-medium text-[#c7ccd6]">
-                            {reg.tipoCulto || 'Sin especificar'}
+                        <td className="px-2.5 py-[18px] text-[15.5px]">
+                          <div className="font-medium text-[#e6e8ec]">
+                            {reg.tipoCulto || t('unspecified')}
                           </div>
                           {reg.nota && (
-                            <div className="mt-0.5 text-[15px] text-[#858c9b]">{reg.nota}</div>
+                            <div className="mt-0.5 text-[14.5px] text-[#b0b7c4]">{reg.nota}</div>
                           )}
                         </td>
-                        <td className="whitespace-nowrap py-[18px] pl-3 text-right">
-                          <div className="inline-flex items-center gap-2">
+                        <td className="whitespace-nowrap py-[18px] pl-2.5 text-right">
+                          <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => {
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 setPantallaTarget(reg);
                                 setPantallaModalMode('send');
                                 setShowPantallaModal(true);
                               }}
-                              className={`min-h-[44px] rounded-[10px] border px-4 text-[15px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                              title={tip(
+                                'Pantalla: ajusta cómo se verá este registro y envíalo al proyector',
+                                'Display: preview styling and send this record to the projector screen'
+                              )}
+                              className={`min-h-[42px] rounded-[10px] border px-3.5 text-[15px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                                 isOnScreen
                                   ? 'border-[#F2A65A] bg-[#F2A65A]/20 text-[#F2A65A]'
                                   : 'border-[#F2A65A]/70 bg-transparent text-[#F2A65A] hover:bg-[#F2A65A]/15'
                               }`}
                             >
-                              Ver detalles
+                              {t('viewDetails')}
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleEditRow(reg)}
-                              className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-[10px] border border-[#2d3340] bg-[#222630] text-[#9ca3b0] transition-colors hover:border-[#434c60] hover:text-white"
-                              aria-label="Editar registro"
-                              title="Editar"
+                              disabled={isExporting}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void runAttendanceDownload(reg);
+                              }}
+                              className="inline-flex h-[40px] w-[40px] items-center justify-center rounded-[10px] border border-[#2d3340] bg-[#222630] text-[#9ca3b0] transition-colors hover:border-[#F2A65A]/60 hover:bg-[#2a2f3c] hover:text-white disabled:opacity-50"
+                              aria-label={t('downloadReportAria')}
+                              title={tip(
+                                'Descargar imagen: genera y descarga una tarjeta resumen en PNG de esta reunión',
+                                'Download image: generate and download a PNG summary card for this service'
+                              )}
                             >
-                              <Pencil className="h-5 w-5" />
+                              <Download className="h-4 w-4" />
                             </button>
                             <button
                               type="button"
-                              onClick={() => setDeleteTarget(reg)}
-                              className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-[10px] border border-[#2d3340] bg-[#222630] text-[#9ca3b0] transition-colors hover:border-red-500/40 hover:bg-red-500/15 hover:text-red-400"
-                              aria-label="Eliminar registro"
-                              title="Borrar"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleEditRow(reg);
+                              }}
+                              className="inline-flex h-[40px] w-[40px] items-center justify-center rounded-[10px] border border-[#2d3340] bg-[#222630] text-[#9ca3b0] transition-colors hover:border-[#F2A65A]/60 hover:bg-[#2a2f3c] hover:text-white"
+                              aria-label={t('editRecord')}
+                              title={tip(
+                                'Editar registro: modifica la fecha, culto, nota o conteo por grupos',
+                                'Edit record: modify date, service type, note or group counts'
+                              )}
                             >
-                              <X className="h-5 w-5" />
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleteTarget(reg);
+                              }}
+                              className="inline-flex h-[40px] w-[40px] items-center justify-center rounded-[10px] border border-[#2d3340] bg-[#222630] text-[#9ca3b0] transition-colors hover:border-red-500/40 hover:bg-red-500/15 hover:text-red-400"
+                              aria-label={t('deleteRecordTitle')}
+                              title={tip(
+                                'Borrar registro: elimina este conteo del historial',
+                                'Delete record: remove this count from history'
+                              )}
+                            >
+                              <X className="h-4 w-4" />
                             </button>
                           </div>
                         </td>
@@ -875,7 +934,7 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
         >
           <div className="w-full max-w-lg rounded-xl border border-[#2a2f3a] bg-[#1a1d24] p-[28px] shadow-2xl">
             <h3 className="text-[24px] font-bold text-white">Editar rótulos de grupos</h3>
-            <p className="mt-1.5 text-[15px] text-[#9ca3b0]">
+            <p className="mt-1.5 text-[16px] text-[#b4bac6]">
               Añade, renombra o quita los grupos que se suman en modo «Por grupos».
             </p>
 
@@ -921,7 +980,7 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
                   }
                 }}
                 placeholder="Nuevo grupo (ej. Jóvenes)..."
-                className="min-h-[56px] flex-1 rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#5c6373] focus:border-[#F2A65A] focus:outline-hidden"
+                className="min-h-[56px] flex-1 rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#848d9e] focus:border-[#F2A65A] focus:outline-hidden"
               />
               <button
                 type="button"
@@ -964,11 +1023,11 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
           <div className="w-full max-w-lg rounded-xl border border-[#2a2f3a] bg-[#1a1d24] p-[28px] shadow-2xl">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-[24px] font-bold text-white">Editar tipos de culto</h3>
-              <span className="font-mono-tabular text-[15px] text-[#8a91a0]">
+              <span className="font-mono-tabular text-[15.5px] text-[#b0b7c4]">
                 {draftCultos.length} en lista
               </span>
             </div>
-            <p className="mt-1.5 text-[15px] text-[#9ca3b0]">
+            <p className="mt-1.5 text-[16px] text-[#b4bac6]">
               Se comparten entre Registro por reunión, Gráficos y Turnos del comité.
             </p>
 
@@ -1018,7 +1077,7 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
                   }
                 }}
                 placeholder="Nuevo tipo de culto o comité..."
-                className="min-h-[56px] flex-1 rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#5c6373] focus:border-[#F2A65A] focus:outline-hidden"
+                className="min-h-[56px] flex-1 rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#848d9e] focus:border-[#F2A65A] focus:outline-hidden"
               />
               <button
                 type="button"
@@ -1051,133 +1110,201 @@ export const RegistroView: React.FC<RegistroViewProps> = ({
         </div>
       )}
 
+      {/* Modal: Editar registro de asistencia */}
+      {editModalRecord && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-registro-modal-title"
+        >
+          <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-xl border border-[#2a2f3a] bg-[#1a1d24] p-[28px] shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 id="edit-registro-modal-title" className="text-[24px] font-bold text-white">
+                  {t('editRecord')}
+                </h3>
+                <p className="mt-1 text-[16px] text-[#b4bac6]">{t('editRecordSubtitle')}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditModalRecord(null)}
+                className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[12px] text-[#b0b7c4] transition-colors hover:bg-[#252a34] hover:text-white"
+                aria-label={t('close')}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditModal} className="mt-5 space-y-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="edit-reg-fecha" className="block text-[16px] font-medium text-[#c4cad6]">
+                    {t('date')}
+                  </label>
+                  <input
+                    id="edit-reg-fecha"
+                    type="date"
+                    value={editFecha}
+                    onChange={(e) => setEditFecha(e.target.value)}
+                    className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] font-mono-tabular text-[18px] text-white focus:border-[#F2A65A] focus:outline-hidden"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="edit-reg-culto" className="block text-[16px] font-medium text-[#c4cad6]">
+                    {t('cultType')}
+                  </label>
+                  <select
+                    id="edit-reg-culto"
+                    value={editTipoCulto}
+                    onChange={(e) => setEditTipoCulto(e.target.value)}
+                    className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white focus:border-[#F2A65A] focus:outline-hidden"
+                  >
+                    {editCultOptions.map((c) => (
+                      <option key={c} value={c}>
+                        {c === 'Sin especificar' ? t('unspecified') : c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {editGruposKeys.map((label) => {
+                  const currentVal = parseInt(editCantidades[label] || '0', 10);
+                  const isZero = !Number.isFinite(currentVal) || currentVal <= 0;
+                  return (
+                    <div
+                      key={label}
+                      className="flex flex-col gap-2.5 rounded-[12px] border border-[#282d39] bg-[#14171d] p-4"
+                    >
+                      <label
+                        htmlFor={`edit-grupo-${label}`}
+                        className="truncate text-[17px] font-semibold text-[#e6e8ec]"
+                        title={label}
+                      >
+                        {label}
+                      </label>
+
+                      <div className="flex items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => adjustEditGrupoCount(label, -1)}
+                          disabled={isZero}
+                          aria-label={`${t('subtractOneAria')} ${label}`}
+                          className="inline-flex h-[64px] w-[68px] shrink-0 touch-manipulation select-none items-center justify-center rounded-[12px] border border-[#2d3340] bg-[#222630] text-[#9ca3b0] transition-transform hover:bg-[#2a2f3c] hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+                        >
+                          <Minus className="h-6 w-6 stroke-[2.5]" />
+                        </button>
+
+                        <input
+                          id={`edit-grupo-${label}`}
+                          type="number"
+                          min={0}
+                          step={1}
+                          inputMode="numeric"
+                          value={editCantidades[label] ?? '0'}
+                          onChange={(e) =>
+                            setEditCantidades((prev) => ({
+                              ...prev,
+                              [label]: e.target.value,
+                            }))
+                          }
+                          className="h-[64px] w-[80px] shrink-0 rounded-[12px] border border-[#2d3340] bg-[#12151b] px-2 text-center font-mono-tabular text-[28px] font-bold text-white [appearance:textfield] focus:border-[#F2A65A] focus:outline-hidden sm:w-[92px] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => adjustEditGrupoCount(label, 1)}
+                          aria-label={`${t('addOneAria')} ${label}`}
+                          className="inline-flex h-[64px] min-w-[90px] flex-1 touch-manipulation select-none items-center justify-center rounded-[12px] bg-[#F2A65A] px-4 text-[#111318] transition-transform hover:bg-[#f5b473] active:scale-95"
+                        >
+                          <Plus className="h-8 w-8 stroke-[2.75]" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-between rounded-[12px] border border-[#282d39] bg-[#12151b] px-4 py-3">
+                <span className="text-[17px] font-medium text-[#b4bac6]">{t('total')}</span>
+                <strong className="font-mono-tabular text-[26px] font-bold text-[#F2A65A]">
+                  {editTotalCalculated}
+                </strong>
+              </div>
+
+              <div>
+                <label htmlFor="edit-reg-nota" className="block text-[16px] font-medium text-[#c4cad6]">
+                  {t('noteOptional')}
+                </label>
+                <input
+                  id="edit-reg-nota"
+                  type="text"
+                  value={editNota}
+                  onChange={(e) => setEditNota(e.target.value)}
+                  placeholder={t('notePlaceholder')}
+                  className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#848d9e] focus:border-[#F2A65A] focus:outline-hidden"
+                />
+              </div>
+
+              {editErrorMsg && (
+                <p className="text-[15px] font-medium text-red-400" role="alert">
+                  {editErrorMsg}
+                </p>
+              )}
+
+              <div className="flex flex-col-reverse gap-3 pt-2 md:flex-row md:items-center md:justify-end">
+                <button
+                  type="button"
+                  onClick={() => setEditModalRecord(null)}
+                  className="min-h-[52px] w-full rounded-[12px] border border-[#2d3340] bg-[#222630] px-[28px] text-[17px] font-medium text-[#d4d8e0] transition-colors hover:bg-[#2a2f3c] hover:text-white md:w-auto"
+                >
+                  {t('cancel')}
+                </button>
+                <button
+                  type="submit"
+                  className="min-h-[52px] w-full rounded-[12px] bg-[#F2A65A] px-[28px] text-[17px] font-semibold text-[#111318] transition-colors hover:bg-[#f5b473] md:w-auto"
+                >
+                  {t('saveChanges')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Confirm Delete Modal */}
       <ConfirmModal
         open={Boolean(deleteTarget)}
-        title="Borrar registro de asistencia"
+        title={t('deleteRecordTitle')}
         message={
           deleteTarget
-            ? `¿Seguro que quieres borrar el registro del ${formatFechaLarga(deleteTarget.fecha)} (${deleteTarget.total} personas)? Esta acción no se puede deshacer.`
+            ? `¿Seguro que quieres borrar el registro del ${formatFechaLarga(deleteTarget.fecha)} (${deleteTarget.total} ${t('peopleUnit')})? Esta acción no se puede deshacer.`
             : ''
         }
-        confirmLabel="Borrar"
+        confirmLabel={t('delete')}
+        cancelLabel={t('cancel')}
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />
 
-      {/* Confirm Email Send Modal */}
-      {pendingEmailRecord && (() => {
-        const preview = buildAttendanceSummary(pendingEmailRecord);
-        return (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="email-confirm-title"
-          >
-            <div className="w-full max-w-lg rounded-xl border border-[#2a2f3a] bg-[#1a1d24] p-[28px] shadow-2xl">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#F2A65A]/15 text-[#F2A65A]">
-                    <Mail className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <h3 id="email-confirm-title" className="text-[20px] font-bold text-white">
-                      Enviar resumen por correo
-                    </h3>
-                    <p className="mt-1 text-[15px] text-[#9ca3b0]">
-                      Para: <strong className="text-white">{emailConfig.destinoEmail.trim()}</strong>
-                    </p>
-                    {gmailUser?.email && gmailToken ? (
-                      <p className="text-[14px] text-emerald-400">
-                        Desde: {gmailUser.email}
-                      </p>
-                    ) : (
-                      <p className="text-[14px] text-[#8a91a0]">
-                        Se abrirá Google para elegir la cuenta de correo de la iglesia.
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={isSendingEmail}
-                  onClick={() => setPendingEmailRecord(null)}
-                  className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[12px] text-[#8a91a0] transition-colors hover:bg-[#252a34] hover:text-white disabled:opacity-40"
-                  aria-label="Cerrar"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              {/* Resumen visual igual a imagen 2 */}
-              <div className="mt-5 rounded-[14px] border border-[#26314a] bg-[#0b1428] p-6">
-                <h4 className="text-center text-[22px] font-bold text-white">{preview.titulo}</h4>
-                <p className="mt-0.5 text-center text-[13px] text-[#93a1be]">
-                  {preview.fechaLarga}
-                </p>
-
-                <div className="mt-4 space-y-2">
-                  {preview.grupos.map((g) => (
-                    <div key={g.label} className="flex items-baseline gap-2.5 text-[18px] font-bold text-white">
-                      <span className="shrink-0">{g.label}</span>
-                      <span className="flex-1 border-b border-dotted border-[#3b4764]" />
-                      <span className="shrink-0 font-mono-tabular">{g.count}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="my-3.5 border-t border-[#27324d]" />
-
-                <div className="flex items-baseline gap-2.5 text-[21px] font-bold text-[#FFD84D]">
-                  <span className="shrink-0">Total</span>
-                  <span className="flex-1 border-b border-dotted border-[#FFD84D]/45" />
-                  <span className="shrink-0 font-mono-tabular">{preview.total}</span>
-                </div>
-
-                <p className="mt-4 text-center font-serif text-[18px] italic text-white">
-                  {preview.tipoCulto}
-                </p>
-                {preview.nota && (
-                  <p className="mt-2 text-center text-[14px] text-[#b8c1d6]">
-                    Nota: {preview.nota}
-                  </p>
-                )}
-              </div>
-
-              {sendEmailError && (
-                <p className="mt-4 text-[15px] font-medium text-red-400" role="alert">
-                  {sendEmailError}
-                </p>
-              )}
-
-              <div className="mt-6 flex flex-col-reverse gap-3 md:flex-row md:items-center md:justify-end">
-                <button
-                  type="button"
-                  disabled={isSendingEmail}
-                  onClick={() => setPendingEmailRecord(null)}
-                  className="min-h-[52px] w-full rounded-[12px] border border-[#2d3340] bg-[#222630] px-[24px] text-[17px] font-medium text-[#d4d8e0] transition-colors hover:bg-[#2a2f3c] hover:text-white disabled:opacity-40 md:w-auto"
-                >
-                  Solo guardar
-                </button>
-                <button
-                  type="button"
-                  disabled={isSendingEmail}
-                  onClick={handleConfirmSendEmail}
-                  className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#F2A65A] px-[24px] text-[17px] font-semibold text-[#111318] transition-colors hover:bg-[#f5b473] disabled:opacity-60 md:w-auto"
-                >
-                  <Mail className="h-5 w-5" />
-                  {isSendingEmail
-                    ? 'Enviando...'
-                    : gmailToken
-                      ? 'Confirmar y enviar'
-                      : 'Conectar Google y enviar'}
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {/* Import List Modal */}
+      <RegistroImportModal
+        open={showImportModal}
+        registros={registros}
+        rotulosGrupos={rotulosGrupos}
+        tiposCulto={tiposCulto}
+        onClose={() => setShowImportModal(false)}
+        onImportConfirm={(newRegistros) => {
+          onSaveRegistros([...newRegistros, ...registros]);
+          showTableNotice(
+            `${newRegistros.length} ${newRegistros.length === 1 ? 'reunión importada' : 'reuniones importadas'}`
+          );
+        }}
+      />
     </div>
   );
 };

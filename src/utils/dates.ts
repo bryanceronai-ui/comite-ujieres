@@ -141,3 +141,55 @@ export function listDatesInRange(startISO: string, endISO: string): string[] {
 export function getCurrentMonthPrefix(): string {
   return getTodayMadridISO().slice(0, 7);
 }
+
+function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+/**
+ * Calculates age in whole years from an ISO birthday string (YYYY-MM-DD)
+ * without timezone drift. Returns null if invalid or in the future.
+ */
+export function calcularEdad(
+  birthISO?: string,
+  referenceISO: string = getTodayMadridISO()
+): number | null {
+  if (!birthISO || !/^\d{4}-\d{2}-\d{2}$/.test(birthISO)) return null;
+  const b = parseISOParts(birthISO);
+  const r = parseISOParts(referenceISO);
+  if (b.month < 1 || b.month > 12 || b.day < 1 || b.day > 31) return null;
+  if (birthISO > referenceISO) return null;
+
+  let age = r.year - b.year;
+  if (r.month < b.month || (r.month === b.month && r.day < b.day)) {
+    age -= 1;
+  }
+  return age >= 0 ? age : null;
+}
+
+/**
+ * Returns number of days until the next occurrence of a birthday (0 = today).
+ * Returns null if birthISO is missing or malformed.
+ */
+export function diasHastaCumpleanos(
+  birthISO?: string,
+  referenceISO: string = getTodayMadridISO()
+): number | null {
+  if (!birthISO || !/^\d{4}-\d{2}-\d{2}$/.test(birthISO)) return null;
+  const b = parseISOParts(birthISO);
+  const r = parseISOParts(referenceISO);
+  if (b.month < 1 || b.month > 12 || b.day < 1 || b.day > 31) return null;
+
+  const refMs = Date.UTC(r.year, r.month - 1, r.day, 12, 0, 0);
+
+  const getBirthdayMsForYear = (year: number) => {
+    const day = b.month === 2 && b.day === 29 && !isLeapYear(year) ? 28 : b.day;
+    return Date.UTC(year, b.month - 1, day, 12, 0, 0);
+  };
+
+  let targetMs = getBirthdayMsForYear(r.year);
+  if (targetMs < refMs) {
+    targetMs = getBirthdayMsForYear(r.year + 1);
+  }
+  return Math.round((targetMs - refMs) / 86400000);
+}

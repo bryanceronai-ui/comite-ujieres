@@ -3,12 +3,18 @@
 @layer base {
   :root {
     color-scheme: dark;
+    --app-font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --app-font-scale: 1;
+  }
+
+  html.app-font-custom {
+    font-size: calc(16px * var(--app-font-scale, 1));
   }
 
   body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    font-size: 17px;
-    background-color: #0d0f14;
+    font-family: var(--app-font-family);
+    font-size: calc(18px * var(--app-font-scale, 1));
+    background-color: #0F1115;
     color: #e6e8ec;
   }
 
@@ -19,12 +25,60 @@
 }
 
 .font-mono-tabular {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--app-font-family);
   font-variant-numeric: tabular-nums;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Scale explicit arbitrary px text utilities proportionally when user changes global font size */
+html.app-font-custom .app-shell-root .text-\[11\.5px\] { font-size: calc(11.5px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[12px\] { font-size: calc(12px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[12\.5px\] { font-size: calc(12.5px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[13px\] { font-size: calc(13px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[13\.5px\] { font-size: calc(13.5px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[14px\] { font-size: calc(14px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[14\.5px\] { font-size: calc(14.5px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[15px\] { font-size: calc(15px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[15\.5px\] { font-size: calc(15.5px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[16px\] { font-size: calc(16px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[16\.5px\] { font-size: calc(16.5px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[17px\] { font-size: calc(17px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[17\.5px\] { font-size: calc(17.5px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[18px\] { font-size: calc(18px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[19px\] { font-size: calc(19px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[20px\] { font-size: calc(20px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[21px\] { font-size: calc(21px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[22px\] { font-size: calc(22px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[24px\] { font-size: calc(24px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[25px\] { font-size: calc(25px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[26px\] { font-size: calc(26px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[28px\] { font-size: calc(28px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[32px\] { font-size: calc(32px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[34px\] { font-size: calc(34px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[38px\] { font-size: calc(38px * var(--app-font-scale, 1)); }
+html.app-font-custom .app-shell-root .text-\[44px\] { font-size: calc(44px * var(--app-font-scale, 1)); }
+
+@media (min-width: 640px) {
+  html.app-font-custom .app-shell-root .sm\:text-\[14px\] { font-size: calc(14px * var(--app-font-scale, 1)); }
+  html.app-font-custom .app-shell-root .sm\:text-\[18px\] { font-size: calc(18px * var(--app-font-scale, 1)); }
+  html.app-font-custom .app-shell-root .sm\:text-\[19px\] { font-size: calc(19px * var(--app-font-scale, 1)); }
+  html.app-font-custom .app-shell-root .sm\:text-\[20px\] { font-size: calc(20px * var(--app-font-scale, 1)); }
+  html.app-font-custom .app-shell-root .sm\:text-\[22px\] { font-size: calc(22px * var(--app-font-scale, 1)); }
+  html.app-font-custom .app-shell-root .sm\:text-\[24px\] { font-size: calc(24px * var(--app-font-scale, 1)); }
+  html.app-font-custom .app-shell-root .sm\:text-\[26px\] { font-size: calc(26px * var(--app-font-scale, 1)); }
+  html.app-font-custom .app-shell-root .sm\:text-\[32px\] { font-size: calc(32px * var(--app-font-scale, 1)); }
+  html.app-font-custom .app-shell-root .sm\:text-\[38px\] { font-size: calc(38px * var(--app-font-scale, 1)); }
+}
+
+@media (min-width: 768px) {
+  html.app-font-custom .app-shell-root .md\:text-\[26px\] { font-size: calc(26px * var(--app-font-scale, 1)); }
+}
+
+@media (min-width: 1024px) {
+  html.app-font-custom .app-shell-root .lg\:text-\[44px\] { font-size: calc(44px * var(--app-font-scale, 1)); }
 }
 
 /* Custom subtle dark scrollbars */
@@ -64,4 +118,26 @@
   animation-name: ruleta-confetti-fall;
   animation-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   animation-fill-mode: forwards;
+}
+
+@keyframes birthday-cake-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45);
+  }
+  50% {
+    opacity: 0.58;
+    box-shadow: 0 0 18px 3px rgba(245, 158, 11, 0.38);
+  }
+}
+
+.birthday-cake-pulse {
+  animation: birthday-cake-pulse 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .birthday-cake-pulse {
+    animation: none;
+  }
 }

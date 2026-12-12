@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Maximize2, Minimize2, Eraser, ArrowLeft } from 'lucide-react';
-import { AjustesPantalla, PantallaRuletaState, RegistroAsistencia } from '../types';
+import { AjustesPantalla, PantallaRuletaState, PerfilIglesia, RegistroAsistencia } from '../types';
 import {
   DEFAULT_AJUSTES_PANTALLA,
+  getNombreIglesiaCompleto,
   loadAllData,
   loadPantallaActual,
   loadPantallaRuleta,
+  loadPerfilIglesia,
   PANTALLA_CHANNEL_NAME,
   PantallaSyncMessage,
   sendRuletaToPantalla,
@@ -13,17 +15,20 @@ import {
   STORAGE_KEYS,
 } from '../utils/storage';
 import { RuletaStage } from './RuletaStage';
+import { useHoverTip } from '../utils/useHoverTip';
 
 interface PantallaViewProps {
   onExit?: () => void;
 }
 
 export const PantallaView: React.FC<PantallaViewProps> = ({ onExit }) => {
+  const tip = useHoverTip();
   const [registro, setRegistro] = useState<RegistroAsistencia | null>(() => loadPantallaActual());
   const [ajustes, setAjustes] = useState<AjustesPantalla>(() => loadAllData().ajustesPantalla);
   const [pantallaRuleta, setPantallaRuleta] = useState<PantallaRuletaState | null>(() =>
     loadPantallaRuleta()
   );
+  const [perfilIglesia, setPerfilIglesia] = useState<PerfilIglesia>(() => loadPerfilIglesia());
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
@@ -36,6 +41,9 @@ export const PantallaView: React.FC<PantallaViewProps> = ({ onExit }) => {
       }
       if (e.key === STORAGE_KEYS.PANTALLA_RULETA) {
         setPantallaRuleta(loadPantallaRuleta());
+      }
+      if (e.key === STORAGE_KEYS.PERFIL_IGLESIA) {
+        setPerfilIglesia(loadPerfilIglesia());
       }
     };
 
@@ -60,6 +68,8 @@ export const PantallaView: React.FC<PantallaViewProps> = ({ onExit }) => {
           setAjustes({ ...DEFAULT_AJUSTES_PANTALLA, ...event.data.payload });
         } else if (event.data?.type === 'PANTALLA_RULETA') {
           setPantallaRuleta(event.data.payload);
+        } else if (event.data?.type === 'PERFIL_ACTUALIZADO') {
+          setPerfilIglesia(event.data.payload);
         }
       };
     }
@@ -179,11 +189,13 @@ export const PantallaView: React.FC<PantallaViewProps> = ({ onExit }) => {
       }}
     >
       {/* Top-right subtle church watermark logo */}
-      <img
-        src="/assets/aistudio/Color-Borde-blanco_fcabe59b.png"
-        alt="Logo IPUE Barakaldo"
-        className="pointer-events-none fixed right-6 top-6 z-10 h-[140px] w-[140px] object-contain opacity-50"
-      />
+      {perfilIglesia.logoDataUrl && (
+        <img
+          src={perfilIglesia.logoDataUrl}
+          alt={`Logo ${getNombreIglesiaCompleto(perfilIglesia)}`}
+          className="pointer-events-none fixed right-6 top-6 z-10 h-[140px] w-[140px] object-contain opacity-50"
+        />
+      )}
 
       {/* Subtle hover-only controls */}
       <div className="fixed right-5 top-5 z-20 flex items-center gap-2 opacity-20 transition-opacity duration-200 hover:opacity-100 focus-within:opacity-100">
@@ -201,7 +213,7 @@ export const PantallaView: React.FC<PantallaViewProps> = ({ onExit }) => {
           type="button"
           onClick={handleClear}
           className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-black/45 px-3 py-1.5 text-xs font-medium text-white/90 backdrop-blur-sm transition-colors hover:bg-black/70"
-          title="Limpiar pantalla"
+          title={tip('Oculta la asistencia o ruleta proyectada actualmente', 'Hides whatever attendance or wheel is currently projected')}
         >
           <Eraser className="h-3.5 w-3.5" />
           Limpiar
@@ -210,7 +222,6 @@ export const PantallaView: React.FC<PantallaViewProps> = ({ onExit }) => {
           type="button"
           onClick={toggleFullscreen}
           className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-black/45 px-3 py-1.5 text-xs font-medium text-white/90 backdrop-blur-sm transition-colors hover:bg-black/70"
-          title="Pantalla completa"
         >
           {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           {isFullscreen ? 'Salir' : 'Pantalla completa'}
@@ -235,7 +246,7 @@ export const PantallaView: React.FC<PantallaViewProps> = ({ onExit }) => {
       ) : !registro ? (
         <div className="text-center">
           <p className="text-2xl font-semibold tracking-wide text-white/40 md:text-3xl">
-            IPUE Barakaldo
+            {getNombreIglesiaCompleto(perfilIglesia)}
           </p>
           <p className="mt-3 text-sm text-white/25">
             Esperando registro desde «Enviar a pantalla»

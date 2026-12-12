@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { RegistroAsistencia } from '../types';
 import { addDaysISO, formatFechaCorta, formatFechaLarga, getTodayMadridISO } from '../utils/dates';
+import { useI18n } from '../utils/i18n';
 
 interface GraficosViewProps {
   registros: RegistroAsistencia[];
@@ -30,6 +31,7 @@ export const GraficosView: React.FC<GraficosViewProps> = ({
   tiposCulto,
   onGoRegistro,
 }) => {
+  const { t } = useI18n();
   const [rangoDias, setRangoDias] = useState<number>(30);
   const [cultoFiltro, setCultoFiltro] = useState<string>('Todos');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -115,15 +117,15 @@ export const GraficosView: React.FC<GraficosViewProps> = ({
   const barWidth = Math.min(36, Math.max(12, slotWidth * 0.42));
 
   return (
-    <div className="mx-auto w-full max-w-[1900px] px-[24px] py-6">
-      <div className="rounded-xl border border-[#242832] bg-[#1a1d24] p-[28px]">
+    <div className="w-full px-4 py-6 sm:px-[24px]">
+      <div className="rounded-xl border border-[#242832] bg-[#1a1d24] p-5 sm:p-[28px]">
         {/* Top Header */}
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <h2 className="text-[24px] font-bold text-white">Asistencia</h2>
-          <p className="font-mono-tabular text-[16px] text-[#9ca3b0]">
-            {totalRegistros} {totalRegistros === 1 ? 'registro' : 'registros'} · Promedio:{' '}
-            <strong className="font-semibold text-white">{promedio}</strong> · Máximo:{' '}
-            <strong className="font-semibold text-white">{maximo}</strong>
+          <h2 className="text-[25px] font-bold text-white">{t('attendanceHeading')}</h2>
+          <p className="font-mono-tabular text-[17px] text-[#b4bac6]">
+            {totalRegistros} {totalRegistros === 1 ? t('recordSingular') : t('recordPlural')} ·{' '}
+            {t('average')}: <strong className="font-semibold text-white">{promedio}</strong> ·{' '}
+            {t('maxLabel')}: <strong className="font-semibold text-white">{maximo}</strong>
           </p>
         </div>
 
@@ -137,21 +139,21 @@ export const GraficosView: React.FC<GraficosViewProps> = ({
                   key={r.dias}
                   type="button"
                   onClick={() => setRangoDias(r.dias)}
-                  className={`inline-flex h-[46px] items-center justify-center rounded-full border px-5 text-[16px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`inline-flex h-[46px] items-center justify-center rounded-full border px-5 text-[16.5px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'border-[#F2A65A] bg-[#F2A65A]/15 text-[#F2A65A]'
-                      : 'border-[#2d3340] bg-[#14171d] text-[#9ca3b0] hover:border-[#41495b] hover:text-white'
+                      : 'border-[#2d3340] bg-[#14171d] text-[#b4bac6] hover:border-[#41495b] hover:text-white'
                   }`}
                 >
-                  {r.label}
+                  {r.dias} {t('daysSuffix')}
                 </button>
               );
             })}
           </div>
 
           <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-            <label htmlFor="graficos-culto" className="text-[15px] text-[#9ca3b0]">
-              Culto
+            <label htmlFor="graficos-culto" className="text-[16px] font-medium text-[#c4cad6]">
+              {t('cultLabel')}
             </label>
             <select
               id="graficos-culto"
@@ -161,7 +163,11 @@ export const GraficosView: React.FC<GraficosViewProps> = ({
             >
               {cultOptions.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {c === 'Todos'
+                    ? t('all')
+                    : c === 'Sin especificar'
+                      ? t('unspecified')
+                      : c}
                 </option>
               ))}
             </select>
@@ -171,20 +177,17 @@ export const GraficosView: React.FC<GraficosViewProps> = ({
         {/* Chart Area */}
         {filtrados.length === 0 ? (
           <div className="mt-8 flex min-h-[480px] flex-col items-center justify-center rounded-xl border border-dashed border-[#2a2f3a] bg-[#14171d] px-6 py-16 text-center">
-            <BarChart3 className="h-12 w-12 text-[#555c6b]" />
-            <p className="mt-4 text-[19px] font-medium text-[#d4d8e0]">
-              No hay registros en este rango o filtro
+            <BarChart3 className="h-12 w-12 text-[#687182]" />
+            <p className="mt-4 text-[20px] font-medium text-[#e6e8ec]">
+              {t('noChartDataTitle')}
             </p>
-            <p className="mt-2 text-[17px] text-[#8a91a0]">
-              Prueba ampliando el rango de días, seleccionando «Todos» los cultos o registrando una
-              nueva reunión.
-            </p>
+            <p className="mt-2 text-[17.5px] text-[#b0b7c4]">{t('noChartDataDesc')}</p>
             <button
               type="button"
               onClick={onGoRegistro}
               className="mt-6 min-h-[52px] w-full rounded-[12px] bg-[#F2A65A] px-[28px] text-[17px] font-semibold text-[#111318] transition-colors hover:bg-[#f5b473] md:w-auto"
             >
-              Ir a Registro por reunión
+              {t('goToRegistro')}
             </button>
           </div>
         ) : (
@@ -214,8 +217,8 @@ export const GraficosView: React.FC<GraficosViewProps> = ({
                           x={padLeft - 12}
                           y={y + 5}
                           textAnchor="end"
-                          fill="#7c8393"
-                          fontSize="15"
+                          fill="#9ca3b0"
+                          fontSize="16"
                           className="font-mono-tabular"
                         >
                           {tick}
@@ -274,7 +277,7 @@ export const GraficosView: React.FC<GraficosViewProps> = ({
                             y={y - 10}
                             textAnchor="middle"
                             fill="#ffffff"
-                            fontSize="15"
+                            fontSize="16"
                             fontWeight="700"
                             className="font-mono-tabular"
                           >
@@ -287,8 +290,8 @@ export const GraficosView: React.FC<GraficosViewProps> = ({
                             x={xCenter}
                             y={padTop + plotHeight + 28}
                             textAnchor="middle"
-                            fill={isHovered ? '#ffffff' : '#8a91a0'}
-                            fontSize="15"
+                            fill={isHovered ? '#ffffff' : '#b0b7c4'}
+                            fontSize="16"
                           >
                             {formatFechaCorta(reg.fecha)}
                           </text>
@@ -313,14 +316,14 @@ export const GraficosView: React.FC<GraficosViewProps> = ({
                       transform: 'translateX(-50%)',
                     }}
                   >
-                    <p className="text-[16px] font-semibold text-white">
+                    <p className="text-[16.5px] font-semibold text-white">
                       {formatFechaLarga(filtrados[hoveredIdx].fecha)}
                     </p>
-                    <p className="mt-0.5 text-[16px] text-[#F2A65A] font-mono-tabular font-semibold">
-                      Total: {filtrados[hoveredIdx].total} personas
+                    <p className="mt-0.5 text-[16.5px] text-[#F2A65A] font-mono-tabular font-semibold">
+                      {t('total')}: {filtrados[hoveredIdx].total} {t('peopleUnit')}
                     </p>
-                    <p className="mt-0.5 text-[15px] text-[#9ca3b0]">
-                      {filtrados[hoveredIdx].tipoCulto || 'Sin especificar'}
+                    <p className="mt-0.5 text-[15.5px] text-[#b4bac6]">
+                      {filtrados[hoveredIdx].tipoCulto || t('unspecified')}
                     </p>
                   </div>
                 )}
@@ -331,27 +334,27 @@ export const GraficosView: React.FC<GraficosViewProps> = ({
             <div className="mt-8 overflow-x-auto border-t border-[#242832] pt-5">
               <table className="w-full min-w-[600px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#242832] text-[14px] font-semibold uppercase tracking-wider text-[#8a91a0]">
-                    <th className="py-3.5 pr-4">Tipo de culto</th>
-                    <th className="px-4 py-3.5 text-right">Reuniones</th>
-                    <th className="px-4 py-3.5 text-right">Promedio</th>
-                    <th className="px-4 py-3.5 text-right">Máximo</th>
-                    <th className="py-3.5 pl-4 text-right">Total</th>
+                  <tr className="border-b border-[#242832] text-[14.5px] font-semibold uppercase tracking-wider text-[#b0b7c4]">
+                    <th className="py-3.5 pr-4">{t('cultType')}</th>
+                    <th className="px-4 py-3.5 text-right">{t('meetingsCol')}</th>
+                    <th className="px-4 py-3.5 text-right">{t('average')}</th>
+                    <th className="px-4 py-3.5 text-right">{t('maxLabel')}</th>
+                    <th className="py-3.5 pl-4 text-right">{t('total')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#222630]">
                   {resumenPorCulto.map((row) => (
                     <tr key={row.tipo} className="transition-colors hover:bg-[#20242d]">
-                      <td className="py-[18px] pr-4 text-[16px] font-medium text-[#e6e8ec]">
+                      <td className="py-[18px] pr-4 text-[17px] font-medium text-[#f1f3f7]">
                         {row.tipo}
                       </td>
-                      <td className="px-4 py-[18px] text-right font-mono-tabular text-[16px] text-[#c7ccd6]">
+                      <td className="px-4 py-[18px] text-right font-mono-tabular text-[17px] text-[#e6e8ec]">
                         {row.reuniones}
                       </td>
-                      <td className="px-4 py-[18px] text-right font-mono-tabular text-[16px] text-[#c7ccd6]">
+                      <td className="px-4 py-[18px] text-right font-mono-tabular text-[17px] text-[#e6e8ec]">
                         {row.promedio}
                       </td>
-                      <td className="px-4 py-[18px] text-right font-mono-tabular text-[16px] text-[#c7ccd6]">
+                      <td className="px-4 py-[18px] text-right font-mono-tabular text-[17px] text-[#e6e8ec]">
                         {row.maximo}
                       </td>
                       <td className="py-[18px] pl-4 text-right font-mono-tabular text-[20px] font-bold text-white">

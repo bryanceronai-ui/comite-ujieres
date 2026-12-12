@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, X } from 'lucide-react';
+import { useI18n } from '../utils/i18n';
 
 interface ConfirmModalProps {
   open: boolean;
@@ -16,13 +17,17 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   open,
   title,
   message,
-  confirmLabel = 'Eliminar',
-  cancelLabel = 'Cancelar',
+  confirmLabel,
+  cancelLabel,
   danger = true,
   onConfirm,
   onCancel,
 }) => {
+  const { t } = useI18n();
   if (!open) return null;
+
+  const resolvedConfirm = confirmLabel || t('delete');
+  const resolvedCancel = cancelLabel || t('cancel');
 
   return (
     <div
@@ -46,11 +51,11 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             <div>
               <h3
                 id="confirm-modal-title"
-                className="text-[20px] font-semibold text-white"
+                className="text-[22px] font-semibold text-white"
               >
                 {title}
               </h3>
-              <p className="mt-2 text-[17px] leading-relaxed text-[#a1a7b5]">
+              <p className="mt-2 text-[17.5px] leading-relaxed text-[#b8beca]">
                 {message}
               </p>
             </div>
@@ -58,8 +63,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[12px] text-[#8a91a0] transition-colors hover:bg-[#252a34] hover:text-white"
-            aria-label="Cerrar"
+            className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[12px] text-[#b0b7c4] transition-colors hover:bg-[#252a34] hover:text-white"
+            aria-label={t('close')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -71,7 +76,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onClick={onCancel}
             className="min-h-[52px] w-full rounded-[12px] border border-[#2d3340] bg-[#222630] px-[28px] text-[17px] font-medium text-[#d4d8e0] transition-colors hover:bg-[#2a2f3c] hover:text-white whitespace-nowrap md:w-auto shrink-0"
           >
-            {cancelLabel}
+            {resolvedCancel}
           </button>
           <button
             type="button"
@@ -82,7 +87,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 : 'bg-[#F2A65A] text-[#111318] hover:bg-[#f5b473]'
             }`}
           >
-            {confirmLabel}
+            {resolvedConfirm}
           </button>
         </div>
       </div>

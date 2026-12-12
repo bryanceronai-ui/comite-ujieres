@@ -4,14 +4,19 @@ import { jsPDF } from 'jspdf';
 import {
   ChevronLeft,
   ChevronRight,
-  Download,
   FileText,
   Image as ImageIcon,
   Share2,
+  Upload,
   X,
 } from 'lucide-react';
-import { MiembroComite, TurnoComite } from '../types';
+import { MiembroComite, PerfilIglesia, TurnoComite } from '../types';
 import { addDaysISO, formatFechaCorta, formatFechaWhatsApp, parseISOParts } from '../utils/dates';
+import {
+  DEFAULT_PERFIL_IGLESIA,
+  getDistritoIglesia,
+  getNombreIglesiaCompleto,
+} from '../utils/storage';
 import { getUsherPuesto } from '../utils/turnosRules';
 
 interface CompartirTurnosModalProps {
@@ -20,6 +25,7 @@ interface CompartirTurnosModalProps {
   turnos: TurnoComite[];
   miembros: MiembroComite[];
   hoy: string;
+  perfilIglesia?: PerfilIglesia;
 }
 
 type PeriodMode = 'este-mes' | 'proximo-mes' | 'rango';
@@ -119,6 +125,7 @@ interface DocumentPageProps {
   periodLabel: string;
   theme: DocumentTheme;
   showCultoColumn: boolean;
+  perfilIglesia: PerfilIglesia;
 }
 
 const TurnosDocumentPage: React.FC<DocumentPageProps> = ({
@@ -128,7 +135,11 @@ const TurnosDocumentPage: React.FC<DocumentPageProps> = ({
   periodLabel,
   theme,
   showCultoColumn,
+  perfilIglesia,
 }) => {
+  const nombreIglesia = getNombreIglesiaCompleto(perfilIglesia);
+  const distritoIglesia = getDistritoIglesia(perfilIglesia);
+  const subtituloIglesia = [nombreIglesia, distritoIglesia].filter(Boolean).join(' · ');
   const isDark = theme === 'dark';
 
   const bgMain = isDark ? '#0d0f14' : '#ffffff';
@@ -155,7 +166,7 @@ const TurnosDocumentPage: React.FC<DocumentPageProps> = ({
         height: `${DOC_HEIGHT}px`,
         backgroundColor: bgMain,
         color: titleColor,
-        fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+        fontFamily: "'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
         padding: '54px 56px 46px 56px',
         boxSizing: 'border-box',
         display: 'flex',
@@ -175,33 +186,35 @@ const TurnosDocumentPage: React.FC<DocumentPageProps> = ({
             borderBottom: `2px solid ${borderHeader}`,
           }}
         >
-          <div
-            style={{
-              width: '120px',
-              height: '120px',
-              borderRadius: '9999px',
-              overflow: 'hidden',
-              backgroundColor: logoBg,
-              border: `2px solid ${logoBorder}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-              padding: '8px',
-              boxSizing: 'border-box',
-            }}
-          >
-            <img
-              src="/assets/aistudio/Color-Borde-blanco_fcabe59b.png"
-              alt="IPUE Barakaldo"
+          {perfilIglesia.logoDataUrl && (
+            <div
               style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'contain',
-                display: 'block',
+                width: '120px',
+                height: '120px',
+                borderRadius: '9999px',
+                overflow: 'hidden',
+                backgroundColor: logoBg,
+                border: `2px solid ${logoBorder}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                padding: '8px',
+                boxSizing: 'border-box',
               }}
-            />
-          </div>
+            >
+              <img
+                src={perfilIglesia.logoDataUrl}
+                alt={nombreIglesia}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'contain',
+                  display: 'block',
+                }}
+              />
+            </div>
+          )}
 
           <div style={{ minWidth: 0, flex: 1 }}>
             <div
@@ -235,7 +248,7 @@ const TurnosDocumentPage: React.FC<DocumentPageProps> = ({
                 color: iglesiaColor,
               }}
             >
-              IPUE Barakaldo
+              {subtituloIglesia}
             </div>
           </div>
         </div>
@@ -459,6 +472,7 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
   turnos,
   miembros,
   hoy,
+  perfilIglesia,
 }) => {
   const hoyParts = parseISOParts(hoy);
   const [periodMode, setPeriodMode] = useState<PeriodMode>('este-mes');
@@ -805,7 +819,7 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
               <Share2 className="h-6 w-6 text-[#F2A65A]" />
               Compartir turnos
             </h3>
-            <p className="mt-1 text-[15px] text-[#9ca3b0]">
+            <p className="mt-1 text-[16px] text-[#b4bac6]">
               {turnosOrdenados.length}{' '}
               {turnosOrdenados.length === 1 ? 'turno' : 'turnos'} en {periodInfo.label}
               {pagedItems.length > 1 ? ` · ${pagedItems.length} páginas` : ''}
@@ -814,7 +828,7 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[12px] text-[#8a91a0] hover:bg-[#252a34] hover:text-white"
+            className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[12px] text-[#b0b7c4] hover:bg-[#252a34] hover:text-white"
             aria-label="Cerrar"
           >
             <X className="h-5 w-5" />
@@ -844,7 +858,7 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
                   className={`flex h-[46px] items-center rounded-full border px-5 text-[16px] font-medium transition-colors ${
                     periodMode === opt.id
                       ? 'border-[#F2A65A] bg-[#F2A65A]/15 text-[#F2A65A]'
-                      : 'border-[#2d3340] bg-[#14171d] text-[#9ca3b0] hover:text-white'
+                      : 'border-[#2d3340] bg-[#14171d] text-[#b4bac6] hover:text-white'
                   }`}
                 >
                   {opt.label}
@@ -855,7 +869,7 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
             {periodMode === 'rango' && (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="compartir-desde" className="block text-[14px] text-[#9ca3b0]">
+                  <label htmlFor="compartir-desde" className="block text-[15.5px] font-medium text-[#c4cad6]">
                     Desde
                   </label>
                   <input
@@ -871,7 +885,7 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label htmlFor="compartir-hasta" className="block text-[14px] text-[#9ca3b0]">
+                  <label htmlFor="compartir-hasta" className="block text-[15.5px] font-medium text-[#c4cad6]">
                     Hasta
                   </label>
                   <input
@@ -894,7 +908,7 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
           <div className="rounded-xl border border-[#282d39] bg-[#12151b] p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-[14px] font-medium text-[#9ca3b0]">
+                <span className="text-[15px] font-medium text-[#b4bac6]">
                   Vista previa ({DOC_WIDTH}px vertical)
                 </span>
                 {pagedItems.length > 1 && (
@@ -903,19 +917,19 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
                       type="button"
                       onClick={() => jumpToPreviewPage(activePreviewPage - 1)}
                       disabled={activePreviewPage === 0}
-                      className="inline-flex h-[34px] items-center gap-1 rounded-lg border border-[#2d3340] bg-[#1a1d24] px-2.5 text-[13px] font-medium text-[#d4d8e0] hover:text-white disabled:opacity-40"
+                      className="inline-flex h-[36px] items-center gap-1 rounded-lg border border-[#2d3340] bg-[#1a1d24] px-2.5 text-[14px] font-medium text-[#e6e8ec] hover:text-white disabled:opacity-40"
                     >
                       <ChevronLeft className="h-4 w-4" />
                       Anterior
                     </button>
-                    <span className="px-1.5 font-mono-tabular text-[13px] text-[#9ca3b0]">
+                    <span className="px-1.5 font-mono-tabular text-[14px] text-[#b4bac6]">
                       {activePreviewPage + 1} / {pagedItems.length}
                     </span>
                     <button
                       type="button"
                       onClick={() => jumpToPreviewPage(activePreviewPage + 1)}
                       disabled={activePreviewPage >= pagedItems.length - 1}
-                      className="inline-flex h-[34px] items-center gap-1 rounded-lg border border-[#2d3340] bg-[#1a1d24] px-2.5 text-[13px] font-medium text-[#d4d8e0] hover:text-white disabled:opacity-40"
+                      className="inline-flex h-[36px] items-center gap-1 rounded-lg border border-[#2d3340] bg-[#1a1d24] px-2.5 text-[14px] font-medium text-[#e6e8ec] hover:text-white disabled:opacity-40"
                     >
                       Siguiente
                       <ChevronRight className="h-4 w-4" />
@@ -928,10 +942,10 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setPreviewTheme('dark')}
-                  className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                  className={`rounded-md px-3 py-1.5 text-[14px] font-medium transition-colors ${
                     previewTheme === 'dark'
                       ? 'bg-[#2a303d] text-white'
-                      : 'text-[#8a91a0] hover:text-white'
+                      : 'text-[#b0b7c4] hover:text-white'
                   }`}
                 >
                   Imagen (oscuro)
@@ -939,10 +953,10 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setPreviewTheme('light')}
-                  className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                  className={`rounded-md px-3 py-1.5 text-[14px] font-medium transition-colors ${
                     previewTheme === 'light'
                       ? 'bg-white text-[#111827]'
-                      : 'text-[#8a91a0] hover:text-white'
+                      : 'text-[#b0b7c4] hover:text-white'
                   }`}
                 >
                   PDF (blanco)
@@ -984,6 +998,7 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
                         periodLabel={periodInfo.label}
                         theme={previewTheme}
                         showCultoColumn={showCultoColumn}
+                        perfilIglesia={perfilIglesia || DEFAULT_PERFIL_IGLESIA}
                       />
                     </div>
                   </div>
@@ -995,7 +1010,7 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
           {/* Fallback separate share buttons if mobile Web Share rejects multi-file share */}
           {fallbackShareImages && fallbackShareImages.length > 1 && (
             <div className="rounded-[12px] border border-[#F2A65A]/45 bg-[#F2A65A]/10 p-4">
-              <p className="text-[14px] text-[#f5d0a9]">
+              <p className="text-[15.5px] text-[#f5d0a9]">
                 Tu dispositivo no permite enviar varias imágenes juntas. Compártelas una a una:
               </p>
               <div className="mt-2.5 flex flex-wrap gap-2">
@@ -1004,7 +1019,7 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
                     key={file.name}
                     type="button"
                     onClick={() => handleShareSingleFallbackImage(file)}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[#F2A65A] bg-[#1a1d24] px-4 text-[15px] font-semibold text-[#F2A65A] hover:bg-[#F2A65A]/15"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[#F2A65A] bg-[#1a1d24] px-4 text-[15.5px] font-semibold text-[#F2A65A] hover:bg-[#F2A65A]/15"
                   >
                     <Share2 className="h-4 w-4" />
                     Imagen {idx + 1} de {fallbackShareImages.length}
@@ -1016,20 +1031,20 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
 
           {/* Export progress / completion status / error */}
           {exporting === 'png' && exportProgress && (
-            <p className="text-[15px] font-medium text-[#F2A65A]">
+            <p className="text-[16px] font-medium text-[#F2A65A]">
               Generando imágenes... ({exportProgress.current} de {exportProgress.total})
             </p>
           )}
           {exporting === 'pdf' && exportProgress && (
-            <p className="text-[15px] font-medium text-[#9ca3b0]">
+            <p className="text-[16px] font-medium text-[#b4bac6]">
               Generando PDF... ({exportProgress.current} de {exportProgress.total})
             </p>
           )}
           {!exporting && readyMessage && (
-            <p className="text-[15px] font-semibold text-emerald-400">{readyMessage}</p>
+            <p className="text-[16px] font-semibold text-emerald-400">{readyMessage}</p>
           )}
           {exportError && (
-            <p className="text-[15px] font-medium text-red-400">{exportError}</p>
+            <p className="text-[16px] font-medium text-red-400">{exportError}</p>
           )}
         </div>
 
@@ -1043,7 +1058,7 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
               className="inline-flex min-h-[54px] flex-1 items-center justify-center gap-2.5 rounded-[12px] bg-[#F2A65A] px-6 text-[17px] font-semibold text-[#111318] shadow-lg shadow-[#F2A65A]/20 transition-colors hover:bg-[#f5b473] disabled:opacity-50"
             >
               {exporting === 'png' ? (
-                <Download className="h-5 w-5 animate-pulse" />
+                <Upload className="h-5 w-5 animate-pulse" />
               ) : (
                 <ImageIcon className="h-5 w-5" />
               )}
@@ -1052,7 +1067,7 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
                   ? `Generando imágenes... (${exportProgress.current} de ${exportProgress.total})`
                   : 'Imagen (PNG)'}
               </span>
-              <span className="rounded-md bg-[#111318]/15 px-2 py-0.5 text-[12px] font-bold">
+              <span className="rounded-md bg-[#111318]/15 px-2.5 py-0.5 text-[13px] font-bold">
                 Recomendado
               </span>
             </button>
@@ -1061,16 +1076,16 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
               type="button"
               onClick={handleExportPDF}
               disabled={exporting !== null}
-              className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-[12px] border border-[#2d3340] bg-[#222630] px-6 text-[16px] font-medium text-white transition-colors hover:bg-[#2a2f3c] disabled:opacity-50 sm:w-auto"
+              className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-[12px] border border-[#2d3340] bg-[#222630] px-6 text-[17px] font-medium text-white transition-colors hover:bg-[#2a2f3c] disabled:opacity-50 sm:w-auto"
             >
-              <FileText className="h-5 w-5 text-[#9ca3b0]" />
+              <FileText className="h-5 w-5 text-[#b0b7c4]" />
               {exporting === 'pdf' ? 'Generando PDF...' : 'PDF'}
             </button>
           </div>
 
-          <div className="text-[14px] text-[#8a91a0]">
+          <div className="text-[15px] text-[#b4bac6]">
             Archivo:{' '}
-            <span className="font-mono-tabular text-[#c7ccd6]">{baseFileName}</span>
+            <span className="font-mono-tabular text-[#e6e8ec]">{baseFileName}</span>
           </div>
         </div>
       </div>
@@ -1096,6 +1111,7 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
               periodLabel={periodInfo.label}
               theme="dark"
               showCultoColumn={showCultoColumn}
+              perfilIglesia={perfilIglesia || DEFAULT_PERFIL_IGLESIA}
             />
           ))}
         </div>
@@ -1110,6 +1126,7 @@ export const CompartirTurnosModal: React.FC<CompartirTurnosModalProps> = ({
               periodLabel={periodInfo.label}
               theme="light"
               showCultoColumn={showCultoColumn}
+              perfilIglesia={perfilIglesia || DEFAULT_PERFIL_IGLESIA}
             />
           ))}
         </div>

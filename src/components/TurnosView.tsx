@@ -9,7 +9,7 @@ import {
   RotateCcw,
   Share2,
 } from 'lucide-react';
-import { MiembroComite, PuestoComite, TurnoComite } from '../types';
+import { MiembroComite, PerfilIglesia, PuestoComite, TurnoComite } from '../types';
 import {
   diffDaysISO,
   formatFechaLarga,
@@ -30,12 +30,15 @@ import {
 } from '../utils/turnosRules';
 import { ConfirmModal } from './ConfirmModal';
 import { CompartirTurnosModal } from './CompartirTurnosModal';
+import { useI18n } from '../utils/i18n';
+import { useHoverTip } from '../utils/useHoverTip';
 
 interface TurnosViewProps {
   miembros: MiembroComite[];
   turnos: TurnoComite[];
   tiposCulto: string[];
   puestosComite: string[];
+  perfilIglesia?: PerfilIglesia;
   onSaveMiembros: (next: MiembroComite[]) => void;
   onSaveTurnos: (next: TurnoComite[]) => void;
   onSaveTiposCulto: (next: string[]) => void;
@@ -62,11 +65,14 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
   turnos,
   tiposCulto,
   puestosComite: _puestosComite,
+  perfilIglesia,
   onSaveMiembros,
   onSaveTurnos,
   onSaveTiposCulto,
   onSavePuestosComite: _onSavePuestosComite,
 }) => {
+  const { t } = useI18n();
+  const tip = useHoverTip();
   const hoy = getTodayMadridISO();
   const mesActual = getCurrentMonthPrefix();
   const nextMonthRange = useMemo(() => getNextMonthRange(hoy), [hoy]);
@@ -478,21 +484,21 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1900px] px-[24px] py-6">
-      <div className="flex flex-col items-start gap-[24px] md:flex-row">
+    <div className="w-full px-4 py-6 sm:px-[24px]">
+      <div className="flex flex-col items-start gap-[24px] lg:flex-row">
         {/* Left Panel: Miembros del comité */}
-        <section className="w-full rounded-xl border border-[#242832] bg-[#1a1d24] p-[28px] md:w-[420px] md:shrink-0">
+        <section className="w-full rounded-xl border border-[#242832] bg-[#1a1d24] p-5 sm:p-[28px] lg:w-[400px] xl:w-[430px] lg:shrink-0">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[24px] font-bold text-white">Miembros del comité</h2>
-            <span className="font-mono-tabular text-[15px] text-[#9ca3b0]">
-              {activeMiembros.length} activos
+            <h2 className="text-[24px] font-bold text-white">{t('committeeMembers')}</h2>
+            <span className="font-mono-tabular text-[16px] font-medium text-[#b4bac6]">
+              {activeMiembros.length} {t('activeCountLabel')}
             </span>
           </div>
 
           {/* Usher list */}
           <div className="mt-4 space-y-2.5">
             {miembros.length === 0 ? (
-              <p className="text-[15px] text-[#8a91a0]">
+              <p className="text-[16px] text-[#b0b7c4]">
                 Añade los miembros del comité de ujieres aquí abajo.
               </p>
             ) : (
@@ -500,20 +506,20 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                 <div
                   key={m.id}
                   className={`flex flex-wrap items-center justify-between gap-2.5 rounded-[12px] border border-[#282d39] p-3.5 transition-colors ${
-                    m.activo ? 'bg-[#14171d]' : 'bg-[#14171d]/50 opacity-60'
+                    m.activo ? 'bg-[#14171d]' : 'bg-[#14171d]/50 opacity-65'
                   }`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="truncate text-[17px] font-medium text-white">
+                      <span className="truncate text-[17.5px] font-medium text-white">
                         {m.nombre}
                       </span>
                       {!m.activo && (
-                        <span className="text-[13px] text-[#8a91a0]">(inactivo)</span>
+                        <span className="text-[14px] text-[#b4bac6]">(inactivo)</span>
                       )}
                     </div>
                     {(m.telefono || m.nota) && (
-                      <p className="mt-0.5 truncate text-[14px] text-[#8f96a4]">
+                      <p className="mt-0.5 truncate text-[15.5px] text-[#b4bac6]">
                         {m.telefono ? <span className="font-mono-tabular">{m.telefono}</span> : null}
                         {m.telefono && m.nota ? ' · ' : ''}
                         {m.nota || ''}
@@ -525,12 +531,16 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                     <button
                       type="button"
                       onClick={() => toggleMemberActive(m.id)}
-                      className={`min-h-[44px] rounded-[10px] border px-3 text-[14px] font-medium transition-colors ${
+                      className={`min-h-[44px] rounded-[10px] border px-3 text-[15px] font-medium transition-colors ${
                         m.activo
                           ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
-                          : 'border-[#2d3340] bg-[#222630] text-[#8a91a0]'
+                          : 'border-[#2d3340] bg-[#222630] text-[#b4bac6]'
                       }`}
-                      title={m.activo ? 'Marcar como inactivo' : 'Marcar como activo'}
+                      title={
+                        m.activo
+                          ? tip('Activo: pulsa para pausar a este ujier sin borrarlo del comité', 'Active: click to pause this usher without deleting them')
+                          : tip('Inactivo: pulsa para volver a incluir a este ujier en los turnos', 'Inactive: click to include this usher in shifts again')
+                      }
                     >
                       {m.activo ? 'Activo' : 'Inactivo'}
                     </button>
@@ -543,16 +553,18 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                         setMNota(m.nota || '');
                         setMError(null);
                       }}
-                      className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-[10px] border border-[#2d3340] bg-[#222630] text-[#9ca3b0] hover:text-white"
+                      className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-[10px] border border-[#2d3340] bg-[#222630] text-[#b4bac6] hover:text-white"
                       aria-label={`Editar a ${m.nombre}`}
+                      title={tip(`Editar a ${m.nombre}: cambiar nombre, teléfono o nota`, `Edit ${m.nombre}: change name, phone, or note`)}
                     >
                       <Pencil className="h-5 w-5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeleteMember(m)}
-                      className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-[10px] border border-[#2d3340] bg-[#222630] text-[#9ca3b0] hover:border-red-500/40 hover:text-red-400"
+                      className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-[10px] border border-[#2d3340] bg-[#222630] text-[#b4bac6] hover:border-red-500/40 hover:text-red-400"
                       aria-label={`Borrar a ${m.nombre}`}
+                      title={tip(`Borrar a ${m.nombre}: quitar este miembro del comité de ujieres`, `Delete ${m.nombre}: remove this member from the committee`)}
                     >
                       <X className="h-5 w-5" />
                     </button>
@@ -567,37 +579,37 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
             <div className="flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-[20px] font-bold text-white">
                 <UserPlus className="h-5 w-5 text-[#F2A65A]" />
-                {editingMemberId ? 'Editar ujier' : '+ Añadir ujier'}
+                {editingMemberId ? t('editUsherTitle') : t('addUsherTitle')}
               </h3>
               {editingMemberId && (
                 <button
                   type="button"
                   onClick={resetMemberForm}
-                  className="text-[15px] text-[#9ca3b0] underline hover:text-white"
+                  className="text-[16px] text-[#b4bac6] underline hover:text-white"
                 >
-                  Cancelar
+                  {t('cancel')}
                 </button>
               )}
             </div>
 
             <div>
-              <label htmlFor="ujier-nombre" className="block text-[15px] text-[#9ca3b0]">
-                Nombre *
+              <label htmlFor="ujier-nombre" className="block text-[16px] font-medium text-[#c4cad6]">
+                {t('nameLabel')} *
               </label>
               <input
                 id="ujier-nombre"
                 type="text"
                 value={mNombre}
                 onChange={(e) => setMNombre(e.target.value)}
-                placeholder="Nombre completo"
-                className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#555c6b] focus:border-[#F2A65A] focus:outline-hidden"
+                placeholder={t('nameLabel')}
+                className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#848d9e] focus:border-[#F2A65A] focus:outline-hidden"
                 required
               />
             </div>
 
             <div>
-              <label htmlFor="ujier-telefono" className="block text-[15px] text-[#9ca3b0]">
-                Teléfono (opcional)
+              <label htmlFor="ujier-telefono" className="block text-[16px] font-medium text-[#c4cad6]">
+                {t('phoneLabel')}
               </label>
               <input
                 id="ujier-telefono"
@@ -605,32 +617,32 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                 value={mTelefono}
                 onChange={(e) => setMTelefono(e.target.value)}
                 placeholder="600 000 000"
-                className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] font-mono-tabular text-[18px] text-white placeholder:text-[#555c6b] focus:border-[#F2A65A] focus:outline-hidden"
+                className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] font-mono-tabular text-[18px] text-white placeholder:text-[#848d9e] focus:border-[#F2A65A] focus:outline-hidden"
               />
             </div>
 
             <div>
-              <label htmlFor="ujier-nota" className="block text-[15px] text-[#9ca3b0]">
-                Nota (opcional)
+              <label htmlFor="ujier-nota" className="block text-[16px] font-medium text-[#c4cad6]">
+                {t('noteOptional')}
               </label>
               <input
                 id="ujier-nota"
                 type="text"
                 value={mNota}
                 onChange={(e) => setMNota(e.target.value)}
-                placeholder="Disponibilidad, observaciones..."
-                className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#555c6b] focus:border-[#F2A65A] focus:outline-hidden"
+                placeholder={t('noteOptional')}
+                className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#848d9e] focus:border-[#F2A65A] focus:outline-hidden"
               />
             </div>
 
-            {mError && <p className="text-[15px] font-medium text-red-400">{mError}</p>}
+            {mError && <p className="text-[15.5px] font-medium text-red-400">{mError}</p>}
 
             <div className="flex justify-end pt-1">
               <button
                 type="submit"
-                className="min-h-[52px] w-full rounded-[12px] bg-[#F2A65A] px-[28px] text-[17px] font-semibold text-[#111318] transition-colors hover:bg-[#f5b473] md:w-auto"
+                className="min-h-[52px] w-full rounded-[12px] bg-[#F2A65A] px-[28px] text-[17.5px] font-semibold text-[#111318] transition-colors hover:bg-[#f5b473] md:w-auto"
               >
-                {editingMemberId ? 'Guardar cambios' : 'Guardar'}
+                {editingMemberId ? t('saveChanges') : t('save')}
               </button>
             </div>
           </form>
@@ -638,7 +650,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
           {/* 90-day balance counter */}
           {miembros.length > 0 && (
             <div className="mt-6 border-t border-[#242832] pt-5">
-              <h4 className="text-[15px] font-semibold text-[#9ca3b0]">
+              <h4 className="text-[16px] font-semibold text-[#c4cad6]">
                 Equilibrio de servicio (últimos 90 días)
               </h4>
               <div className="mt-3 space-y-2">
@@ -647,10 +659,10 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                   return (
                     <div
                       key={m.id}
-                      className="flex items-center justify-between gap-2 text-[15px] text-[#c7ccd6]"
+                      className="flex items-center justify-between gap-2 text-[16px] text-[#e6e8ec]"
                     >
                       <span className="truncate">{m.nombre}</span>
-                      <span className="shrink-0 font-mono-tabular text-[#8f96a4]">
+                      <span className="shrink-0 font-mono-tabular text-[#b4bac6]">
                         90d: <strong className="text-white">{n}</strong>
                       </span>
                     </div>
@@ -662,27 +674,27 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
         </section>
 
         {/* Right Panel: Turnos */}
-        <section className="w-full min-w-0 flex-1 rounded-xl border border-[#242832] bg-[#1a1d24] p-[28px]">
+        <section className="w-full min-w-0 flex-1 rounded-xl border border-[#242832] bg-[#1a1d24] p-5 sm:p-[28px]">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-[24px] font-bold text-white">Turnos</h2>
+              <h2 className="text-[24px] font-bold text-white">{t('shiftsHeading')}</h2>
 
               <div className="flex flex-wrap items-center gap-2">
                 {(
                   [
-                    { id: 'proximos', label: 'Próximos' },
-                    { id: 'mes', label: 'Este mes' },
-                    { id: 'todos', label: 'Todos' },
+                    { id: 'proximos', label: t('upcomingTab') },
+                    { id: 'mes', label: t('thisMonthTab') },
+                    { id: 'todos', label: t('all') },
                   ] as const
                 ).map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setVistaFiltro(tab.id)}
-                    className={`flex h-[46px] items-center rounded-full border px-5 text-[16px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    className={`flex h-[46px] items-center rounded-full border px-5 text-[16.5px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                       vistaFiltro === tab.id
                         ? 'border-[#F2A65A] bg-[#F2A65A]/15 text-[#F2A65A]'
-                        : 'border-[#2d3340] bg-[#14171d] text-[#9ca3b0] hover:text-white'
+                        : 'border-[#2d3340] bg-[#14171d] text-[#b4bac6] hover:text-white'
                     }`}
                   >
                     {tab.label}
@@ -697,16 +709,17 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                 value={buscarUjier}
                 onChange={(e) => setBuscarUjier(e.target.value)}
                 placeholder="Buscar por ujier o puesto..."
-                className="min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#636b7c] focus:border-[#F2A65A] focus:outline-hidden md:w-64"
+                className="min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#848d9e] focus:border-[#F2A65A] focus:outline-hidden md:w-64"
               />
 
               <button
                 type="button"
                 onClick={() => setShowCompartirModal(true)}
+                title={tip('Compartir turnos: generar imagen PNG o PDF para enviar al grupo', 'Share shifts: generate a PNG image or PDF to send to the team')}
                 className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[12px] border border-[#F2A65A] bg-[#F2A65A]/10 px-[28px] text-[17px] font-medium text-[#F2A65A] transition-colors hover:bg-[#F2A65A]/20 whitespace-nowrap shrink-0 md:w-auto"
               >
                 <Share2 className="h-5 w-5" />
-                Compartir turnos
+                {t('shareShifts')}
               </button>
 
               <button
@@ -717,10 +730,11 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                   setRotPreview(null);
                   setShowRotativoModal(true);
                 }}
+                title={tip('Turnos rotativos: repartir automáticamente las fechas entre ujieres activos', 'Rotating shifts: automatically balance dates across active ushers')}
                 className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[12px] border border-[#2d3340] bg-[#222630] px-[28px] text-[17px] font-medium text-[#e6e8ec] transition-colors hover:bg-[#2a2f3c] whitespace-nowrap shrink-0 md:w-auto"
               >
-                <RefreshCw className="h-5 w-5 text-[#9ca3b0]" />
-                Generar turnos rotativos
+                <RefreshCw className="h-5 w-5 text-[#b4bac6]" />
+                {t('generateRotating')}
               </button>
 
               <button
@@ -729,27 +743,28 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                 className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#F2A65A] px-[28px] text-[17px] font-semibold text-[#111318] transition-colors hover:bg-[#f5b473] whitespace-nowrap shrink-0 md:w-auto"
               >
                 <Plus className="h-5 w-5" />
-                Añadir turno
+                {t('addShift')}
               </button>
 
               <button
                 type="button"
                 onClick={openVaciarModal}
+                title={tip('Vaciar: borrar turnos pasados, de un mes o empezar desde cero', 'Clear: delete all shifts, one month, or reset the committee')}
                 className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[12px] border border-red-500/35 bg-red-500/10 px-[28px] text-[17px] font-medium text-red-300 transition-colors hover:border-red-500/60 hover:bg-red-500/20 whitespace-nowrap shrink-0 md:w-auto"
               >
                 <Trash2 className="h-5 w-5" />
-                Vaciar para el próximo mes
+                {t('clearNextMonth')}
               </button>
             </div>
           </div>
 
           {undoBackup && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-emerald-500/35 bg-emerald-500/10 px-5 py-3.5 text-[16px] text-emerald-200">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-emerald-500/35 bg-emerald-500/10 px-5 py-3.5 text-[16.5px] text-emerald-200">
               <span>Turnos borrados</span>
               <button
                 type="button"
                 onClick={handleUndoVaciar}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-[10px] border border-emerald-400/50 bg-[#14171d] px-4 text-[15px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-[10px] border border-emerald-400/50 bg-[#14171d] px-4 text-[15.5px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20"
               >
                 <RotateCcw className="h-4 w-4" />
                 Deshacer
@@ -759,24 +774,24 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
 
           {turnosFiltrados.length === 0 ? (
             <div className="mt-6 rounded-lg border border-dashed border-[#2a2f3a] bg-[#14171d] px-6 py-12 text-center">
-              <p className="text-[18px] font-medium text-[#d4d8e0]">
+              <p className="text-[19px] font-medium text-[#e6e8ec]">
                 No hay turnos en esta vista
               </p>
-              <p className="mt-1.5 text-[15px] text-[#8a91a0]">
+              <p className="mt-1.5 text-[16px] text-[#b0b7c4]">
                 Pulsa «+ Añadir turno» o «Generar turnos rotativos» para programar el servicio.
               </p>
             </div>
           ) : (
             <div className="mt-5 overflow-x-auto">
-              <table className="w-full min-w-[760px] border-collapse text-left text-[16px]">
+              <table className="w-full min-w-[760px] border-collapse text-left text-[17px]">
                 <thead>
-                  <tr className="border-b border-[#242832] text-[14px] font-semibold uppercase tracking-wider text-[#8a91a0]">
-                    <th className="py-3.5 pr-3">Fecha</th>
-                    <th className="px-3 py-3.5">Culto</th>
-                    <th className="px-3 py-3.5">Ujieres</th>
-                    <th className="px-3 py-3.5">Puesto</th>
-                    <th className="px-3 py-3.5">Nota</th>
-                    <th className="py-3.5 pl-3 text-right">Acciones</th>
+                  <tr className="border-b border-[#242832] text-[14.5px] font-semibold uppercase tracking-wider text-[#b0b7c4]">
+                    <th className="py-3.5 pr-3">{t('date')}</th>
+                    <th className="px-3 py-3.5">{t('cultLabel')}</th>
+                    <th className="px-3 py-3.5">{t('ushersCol')}</th>
+                    <th className="px-3 py-3.5">{t('stationCol')}</th>
+                    <th className="px-3 py-3.5">{t('noteCol')}</th>
+                    <th className="py-3.5 pl-3 text-right">{t('actionsCol')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#222630]">
@@ -795,35 +810,35 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                       <tr
                         key={t.id}
                         className={`transition-colors hover:bg-[#20242d] ${
-                          isPast ? 'opacity-55' : ''
+                          isPast ? 'opacity-60' : ''
                         }`}
                       >
-                        <td className="whitespace-nowrap py-[18px] pr-3 font-mono-tabular text-[16px]">
+                        <td className="whitespace-nowrap py-[18px] pr-3 font-mono-tabular text-[16.5px]">
                           <div className="flex items-center gap-2">
-                            <span className={isToday ? 'font-semibold text-white' : 'text-[#e6e8ec]'}>
+                            <span className={isToday ? 'font-semibold text-white' : 'text-[#f1f3f7]'}>
                               {formatFechaLarga(t.fecha)}
                             </span>
                             {isToday && (
-                              <span className="rounded-md bg-emerald-500/20 px-2.5 py-0.5 text-[13px] font-semibold text-emerald-400">
+                              <span className="rounded-md bg-emerald-500/20 px-2.5 py-0.5 text-[13.5px] font-semibold text-emerald-300">
                                 hoy
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="px-3 py-[18px] text-[16px] text-[#c7ccd6]">
+                        <td className="px-3 py-[18px] text-[16.5px] text-[#e6e8ec]">
                           {t.tipoCulto && t.tipoCulto.trim() ? t.tipoCulto : '—'}
                         </td>
-                        <td className="px-3 py-[18px] text-[16px]">
+                        <td className="px-3 py-[18px] text-[16.5px]">
                           <div className="flex flex-wrap items-center gap-2">
                             {t.ujierIds.length === 0 ? (
-                              <span className="italic text-[#8a91a0]">Sin asignar</span>
+                              <span className="italic text-[#b0b7c4]">Sin asignar</span>
                             ) : (
                               <span className="font-medium text-white">
                                 {t.ujierIds.map((uid, idx) => (
                                   <React.Fragment key={uid}>
-                                    {idx > 0 && <span className="text-[#6b7280]">, </span>}
+                                    {idx > 0 && <span className="text-[#848d9e]">, </span>}
                                     <span>{getMemberName(uid)}</span>
-                                    <span className="font-normal text-[#9ca3b0]">
+                                    <span className="font-normal text-[#b4bac6]">
                                       {' '}
                                       · {getUsherPuesto(t, uid, idx)}
                                     </span>
@@ -832,16 +847,16 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                               </span>
                             )}
                             {missingCount > 0 && (
-                              <span className="inline-flex items-center rounded-md border border-[#F2A65A]/45 bg-[#F2A65A]/15 px-2.5 py-0.5 text-[13px] font-semibold text-[#F2A65A]">
+                              <span className="inline-flex items-center rounded-md border border-[#F2A65A]/45 bg-[#F2A65A]/15 px-2.5 py-0.5 text-[13.5px] font-semibold text-[#F2A65A]">
                                 Falta {missingCount}
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="px-3 py-[18px] text-[16px] text-[#9ca3b0]">
+                        <td className="px-3 py-[18px] text-[16.5px] text-[#b4bac6]">
                           {puestosResumen}
                         </td>
-                        <td className="px-3 py-[18px] text-[15px] text-[#858c9b]">
+                        <td className="px-3 py-[18px] text-[15.5px] text-[#b0b7c4]">
                           {t.nota || '—'}
                         </td>
                         <td className="whitespace-nowrap py-[18px] pl-3 text-right">
@@ -849,9 +864,9 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                             <button
                               type="button"
                               onClick={() => openEditTurno(t)}
-                              className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-[10px] border border-[#2d3340] bg-[#222630] text-[#9ca3b0] hover:text-white"
+                              className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-[10px] border border-[#2d3340] bg-[#222630] text-[#b4bac6] hover:text-white"
                               aria-label="Editar turno"
-                              title="Editar o cambiar ujieres"
+                              title={tip('Editar turno: cambiar fecha, puesto o ujieres asignados', 'Edit shift: change date, station, or assigned ushers')}
                             >
                               <Pencil className="h-5 w-5" />
                             </button>
@@ -860,7 +875,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                               onClick={() => setDeleteTurno(t)}
                               className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-[10px] border border-[#2d3340] bg-[#222630] text-[#9ca3b0] hover:border-red-500/40 hover:text-red-400"
                               aria-label="Borrar turno"
-                              title="Borrar"
+                              title={tip('Borrar turno: eliminar esta fecha de la programación', 'Delete shift: remove this date from the schedule')}
                             >
                               <X className="h-5 w-5" />
                             </button>
@@ -891,7 +906,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
             <form onSubmit={handleSaveTurno} className="mt-5 space-y-5">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                  <label htmlFor="tur-fecha" className="block text-[15px] text-[#9ca3b0]">
+                  <label htmlFor="tur-fecha" className="block text-[16px] font-medium text-[#c4cad6]">
                     Fecha
                   </label>
                   <input
@@ -909,7 +924,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="tur-culto" className="block text-[15px] text-[#9ca3b0]">
+                  <label htmlFor="tur-culto" className="block text-[16px] font-medium text-[#c4cad6]">
                     Tipo de culto (opcional)
                   </label>
                   <select
@@ -931,7 +946,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
               </div>
 
               {/* Rule hint for selected date */}
-              <div className="rounded-[10px] border border-[#282d39] bg-[#14171d] px-4 py-2.5 text-[14px] text-[#9ca3b0]">
+              <div className="rounded-[10px] border border-[#282d39] bg-[#14171d] px-4 py-3 text-[15.5px] text-[#b4bac6]">
                 {getRequiredUshersForDate(tFecha) === 2
                   ? 'Domingo: corresponden 2 ujieres (Puerta principal y Salón).'
                   : getRequiredUshersForDate(tFecha) === 1
@@ -946,7 +961,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                   value={nuevoTipoCulto}
                   onChange={(e) => setNuevoTipoCulto(e.target.value)}
                   placeholder="O añadir nuevo tipo de culto..."
-                  className="min-h-[56px] flex-1 rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#555c6b] focus:border-[#F2A65A] focus:outline-hidden"
+                  className="min-h-[56px] flex-1 rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#848d9e] focus:border-[#F2A65A] focus:outline-hidden"
                 />
                 <button
                   type="button"
@@ -959,6 +974,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                     setTCulto(clean);
                     setNuevoTipoCulto('');
                   }}
+                  title={tip('Añadir culto: crear este tipo de culto y seleccionarlo en el turno', 'Add service: create this service type and select it')}
                   className="min-h-[52px] w-full rounded-[12px] border border-[#2d3340] bg-[#222630] px-[28px] text-[17px] font-medium text-white hover:bg-[#2b303c] whitespace-nowrap shrink-0 md:w-auto"
                 >
                   Añadir culto
@@ -967,11 +983,11 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
 
               {/* Ujieres multi-select */}
               <div>
-                <span className="block text-[15px] text-[#9ca3b0]">
+                <span className="block text-[16px] font-medium text-[#c4cad6]">
                   Ujieres asignados (puedes marcar o cambiar para intercambiar turnos)
                 </span>
                 {activeMiembros.length === 0 ? (
-                  <p className="mt-2 text-[15px] text-[#8a91a0]">
+                  <p className="mt-2 text-[16px] text-[#b0b7c4]">
                     No hay ujieres activos en el comité.
                   </p>
                 ) : (
@@ -983,10 +999,10 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                           key={m.id}
                           type="button"
                           onClick={() => handleToggleModalUjier(m.id)}
-                          className={`flex h-[46px] items-center rounded-[12px] border px-4 text-[16px] font-medium transition-colors ${
+                          className={`flex h-[46px] items-center rounded-[12px] border px-4 text-[16.5px] font-medium transition-colors ${
                             selected
                               ? 'border-[#F2A65A] bg-[#F2A65A]/20 text-[#F2A65A]'
-                              : 'border-[#2d3340] bg-[#14171d] text-[#c7ccd6] hover:border-[#424a5c]'
+                              : 'border-[#2d3340] bg-[#14171d] text-[#d4d8e0] hover:border-[#424a5c]'
                           }`}
                         >
                           {m.nombre}
@@ -1003,7 +1019,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                         key={uid}
                         className="flex flex-wrap items-center justify-between gap-2"
                       >
-                        <span className="text-[15px] font-medium text-white">
+                        <span className="text-[16px] font-medium text-white">
                           {getMemberName(uid)}
                         </span>
                         <select
@@ -1019,7 +1035,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                             }
                           }}
                           aria-label={`Puesto de ${getMemberName(uid)}`}
-                          className="min-h-[42px] rounded-[10px] border border-[#2d3340] bg-[#12151b] px-3 text-[15px] text-white focus:border-[#F2A65A] focus:outline-hidden"
+                          className="min-h-[42px] rounded-[10px] border border-[#2d3340] bg-[#12151b] px-3 text-[16px] text-white focus:border-[#F2A65A] focus:outline-hidden"
                         >
                           {PUESTOS_FIJOS.map((p) => (
                             <option key={p} value={p}>
@@ -1035,7 +1051,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
 
               {/* Puesto: desplegable con solo dos opciones */}
               <div>
-                <label htmlFor="tur-puesto" className="block text-[15px] text-[#9ca3b0]">
+                <label htmlFor="tur-puesto" className="block text-[16px] font-medium text-[#c4cad6]">
                   Puesto
                 </label>
                 <select
@@ -1060,7 +1076,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
 
               {/* Nota */}
               <div>
-                <label htmlFor="tur-nota" className="block text-[15px] text-[#9ca3b0]">
+                <label htmlFor="tur-nota" className="block text-[16px] font-medium text-[#c4cad6]">
                   Nota (opcional)
                 </label>
                 <input
@@ -1069,7 +1085,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                   value={tNota}
                   onChange={(e) => setTNota(e.target.value)}
                   placeholder="Llegar 20 min antes, cambio con..."
-                  className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#555c6b] focus:border-[#F2A65A] focus:outline-hidden"
+                  className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] text-[18px] text-white placeholder:text-[#848d9e] focus:border-[#F2A65A] focus:outline-hidden"
                 />
               </div>
 
@@ -1102,7 +1118,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
         >
           <div className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-xl border border-[#2a2f3a] bg-[#1a1d24] p-[28px] shadow-2xl">
             <h3 className="text-[24px] font-bold text-white">Generar turnos rotativos</h3>
-            <p className="mt-1.5 text-[15px] text-[#9ca3b0]">
+            <p className="mt-1.5 text-[16px] text-[#b4bac6]">
               Reparte los turnos entre los {activeMiembros.length} ujieres activos: martes y
               viernes (1 en Puerta principal) y domingos (2 distintos: Puerta principal y Salón).
               Podrás editar cada turno antes de guardarlo.
@@ -1110,7 +1126,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
 
             <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label htmlFor="rot-desde" className="block text-[15px] text-[#9ca3b0]">
+                <label htmlFor="rot-desde" className="block text-[16px] font-medium text-[#c4cad6]">
                   Desde
                 </label>
                 <input
@@ -1122,7 +1138,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                 />
               </div>
               <div>
-                <label htmlFor="rot-hasta" className="block text-[15px] text-[#9ca3b0]">
+                <label htmlFor="rot-hasta" className="block text-[16px] font-medium text-[#c4cad6]">
                   Hasta
                 </label>
                 <input
@@ -1150,7 +1166,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
             {rotPreview !== null && (
               <div className="mt-5 border-t border-[#242832] pt-5">
                 {rotPreview.length === 0 ? (
-                  <p className="text-[15px] text-[#8a91a0]">
+                  <p className="text-[16px] text-[#b0b7c4]">
                     No se generaron turnos. Revisa el rango de fechas o si hay ujieres activos.
                   </p>
                 ) : (
@@ -1162,10 +1178,10 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                           className="flex flex-col gap-3 rounded-[12px] border border-[#2a2f3a] bg-[#14171d] p-4"
                         >
                           <div>
-                            <p className="font-mono-tabular text-[16px] font-semibold text-white">
+                            <p className="font-mono-tabular text-[17px] font-semibold text-white">
                               {formatFechaLarga(item.fecha)}
                             </p>
-                            <p className="text-[13px] text-[#9ca3b0]">
+                            <p className="text-[14.5px] text-[#b4bac6]">
                               {getRequiredUshersForDate(item.fecha) === 2
                                 ? 'Domingo · 2 ujieres (Puerta principal y Salón)'
                                 : 'Martes/Viernes · 1 ujier (Puerta principal)'}
@@ -1206,10 +1222,10 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                                     }
                                     setRotPreview(next);
                                   }}
-                                  className={`min-h-[40px] rounded-[10px] border px-3 text-[15px] ${
+                                  className={`min-h-[40px] rounded-[10px] border px-3 text-[15.5px] ${
                                     selected
                                       ? 'border-[#F2A65A] bg-[#F2A65A]/20 text-[#F2A65A]'
-                                      : 'border-[#2d3340] bg-[#1a1d24] text-[#8a91a0]'
+                                      : 'border-[#2d3340] bg-[#1a1d24] text-[#b4bac6]'
                                   }`}
                                 >
                                   {m.nombre}
@@ -1221,8 +1237,8 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                           {item.ujierIds.length > 0 && (
                             <div className="flex flex-wrap gap-3 border-t border-[#242832] pt-2.5">
                               {item.ujierIds.map((uid, uIdx) => (
-                                <div key={uid} className="flex items-center gap-2 text-[14px]">
-                                  <span className="font-medium text-[#e6e8ec]">
+                                <div key={uid} className="flex items-center gap-2 text-[15px]">
+                                  <span className="font-medium text-[#f1f3f7]">
                                     {getMemberName(uid)}:
                                   </span>
                                   <select
@@ -1239,7 +1255,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                                       setRotPreview(next);
                                     }}
                                     aria-label={`Puesto de ${getMemberName(uid)} en ${item.fecha}`}
-                                    className="min-h-[36px] rounded-[8px] border border-[#2d3340] bg-[#12151b] px-2.5 text-[14px] text-white focus:border-[#F2A65A] focus:outline-hidden"
+                                    className="min-h-[38px] rounded-[8px] border border-[#2d3340] bg-[#12151b] px-2.5 text-[15px] text-white focus:border-[#F2A65A] focus:outline-hidden"
                                   >
                                     {PUESTOS_FIJOS.map((p) => (
                                       <option key={p} value={p}>
@@ -1257,21 +1273,21 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
 
                     {/* Total por ujier */}
                     <div className="mt-4 rounded-[12px] border border-[#282d39] bg-[#14171d] p-4">
-                      <h4 className="text-[14px] font-semibold uppercase tracking-wider text-[#9ca3b0]">
+                      <h4 className="text-[15px] font-semibold uppercase tracking-wider text-[#b4bac6]">
                         Total por ujier en este reparto
                       </h4>
                       <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {rotPreviewTotals.map((row) => (
                           <div
                             key={row.miembro.id}
-                            className="flex items-center justify-between gap-2 rounded-lg bg-[#1a1d24] px-3.5 py-2 text-[15px]"
+                            className="flex items-center justify-between gap-2 rounded-lg bg-[#1a1d24] px-3.5 py-2 text-[15.5px]"
                           >
                             <span className="truncate font-medium text-white">
                               {row.miembro.nombre}
                             </span>
-                            <span className="shrink-0 font-mono-tabular text-[#c7ccd6]">
+                            <span className="shrink-0 font-mono-tabular text-[#d4d8e0]">
                               <strong className="text-[#F2A65A]">{row.total}</strong>{' '}
-                              <span className="text-[13px] text-[#8a91a0]">
+                              <span className="text-[14px] text-[#b0b7c4]">
                                 ({row.puerta} Puerta · {row.salon} Salón)
                               </span>
                             </span>
@@ -1366,14 +1382,14 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                 <h3 id="vaciar-modal-title" className="text-[24px] font-bold text-white">
                   Vaciar para el próximo mes
                 </h3>
-                <p className="mt-1 text-[15px] text-[#9ca3b0]">
+                <p className="mt-1 text-[16px] text-[#b4bac6]">
                   Elige qué deseas borrar. Podrás deshacerlo durante 15 segundos.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowVaciarModal(false)}
-                className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[12px] text-[#8a91a0] hover:bg-[#252a34] hover:text-white"
+                className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[12px] text-[#b0b7c4] hover:bg-[#252a34] hover:text-white"
                 aria-label="Cerrar"
               >
                 <X className="h-5 w-5" />
@@ -1398,13 +1414,13 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                     className="mt-1 h-5 w-5 shrink-0 accent-red-500"
                   />
                   <div>
-                    <p className="text-[17px] font-semibold text-white">
+                    <p className="text-[17.5px] font-semibold text-white">
                       Borrar todos los turnos
                     </p>
-                    <p className="mt-0.5 text-[14px] text-[#9ca3b0]">
+                    <p className="mt-0.5 text-[15px] text-[#b4bac6]">
                       La tabla de turnos queda vacía; los miembros del comité se mantienen.
                     </p>
-                    <p className="mt-1.5 text-[13px] font-medium text-red-300">
+                    <p className="mt-1.5 text-[14px] font-medium text-red-300">
                       Se borrarán {turnos.length} {turnos.length === 1 ? 'turno' : 'turnos'}
                     </p>
                   </div>
@@ -1428,7 +1444,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                     className="mt-1 h-5 w-5 shrink-0 accent-red-500"
                   />
                   <div className="flex-1">
-                    <p className="text-[17px] font-semibold text-white">
+                    <p className="text-[17.5px] font-semibold text-white">
                       Borrar solo los turnos de un mes
                     </p>
 
@@ -1440,7 +1456,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                           setVaciarMes(Number(e.target.value));
                         }}
                         aria-label="Mes"
-                        className="min-h-[48px] rounded-[10px] border border-[#2d3340] bg-[#0d0f14] px-3.5 text-[16px] text-white focus:border-[#F2A65A] focus:outline-hidden"
+                        className="min-h-[48px] rounded-[10px] border border-[#2d3340] bg-[#0d0f14] px-3.5 text-[16.5px] text-white focus:border-[#F2A65A] focus:outline-hidden"
                       >
                         {MESES_LARGO_ES.map((m, idx) => (
                           <option key={m} value={idx + 1}>
@@ -1456,7 +1472,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                           setVaciarAnio(Number(e.target.value));
                         }}
                         aria-label="Año"
-                        className="min-h-[48px] rounded-[10px] border border-[#2d3340] bg-[#0d0f14] px-3.5 font-mono-tabular text-[16px] text-white focus:border-[#F2A65A] focus:outline-hidden"
+                        className="min-h-[48px] rounded-[10px] border border-[#2d3340] bg-[#0d0f14] px-3.5 font-mono-tabular text-[16.5px] text-white focus:border-[#F2A65A] focus:outline-hidden"
                       >
                         {availableYears.map((y) => (
                           <option key={y} value={y}>
@@ -1466,7 +1482,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                       </select>
                     </div>
 
-                    <p className="mt-2 text-[13px] font-medium text-red-300">
+                    <p className="mt-2 text-[14px] font-medium text-red-300">
                       Se borrarán {turnosDelMesSeleccionado.length}{' '}
                       {turnosDelMesSeleccionado.length === 1 ? 'turno' : 'turnos'} de{' '}
                       {MESES_LARGO_ES[vaciarMes - 1]} {vaciarAnio}
@@ -1492,11 +1508,11 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                     className="mt-1 h-5 w-5 shrink-0 accent-red-500"
                   />
                   <div>
-                    <p className="text-[17px] font-semibold text-white">
+                    <p className="text-[17.5px] font-semibold text-white">
                       Borrar los turnos y también todos los miembros del comité
                     </p>
-                    <p className="mt-0.5 text-[14px] text-[#9ca3b0]">Empezar de cero.</p>
-                    <p className="mt-1.5 text-[13px] font-medium text-red-300">
+                    <p className="mt-0.5 text-[15px] text-[#b4bac6]">Empezar de cero.</p>
+                    <p className="mt-1.5 text-[14px] font-medium text-red-300">
                       Se borrarán {turnos.length} {turnos.length === 1 ? 'turno' : 'turnos'} y{' '}
                       {miembros.length} {miembros.length === 1 ? 'miembro' : 'miembros'}
                     </p>
@@ -1507,7 +1523,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
 
             {/* Confirmation input */}
             <div className="mt-5 border-t border-[#242832] pt-4">
-              <label htmlFor="vaciar-confirm-input" className="block text-[15px] text-[#d4d8e0]">
+              <label htmlFor="vaciar-confirm-input" className="block text-[16px] font-medium text-[#e6e8ec]">
                 Escribe <strong className="font-mono-tabular text-white">BORRAR</strong> para
                 confirmar
               </label>
@@ -1518,7 +1534,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
                 onChange={(e) => setVaciarConfirmText(e.target.value)}
                 placeholder="BORRAR"
                 autoComplete="off"
-                className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] font-mono-tabular text-[18px] text-white placeholder:text-[#555c6b] focus:border-red-500 focus:outline-hidden"
+                className="mt-2 min-h-[56px] w-full rounded-[12px] border border-[#2d3340] bg-[#12151b] p-[16px] font-mono-tabular text-[18px] text-white placeholder:text-[#848d9e] focus:border-red-500 focus:outline-hidden"
               />
             </div>
 
@@ -1548,6 +1564,7 @@ export const TurnosView: React.FC<TurnosViewProps> = ({
         turnos={turnos}
         miembros={miembros}
         hoy={hoy}
+        perfilIglesia={perfilIglesia}
       />
     </div>
   );

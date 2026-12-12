@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.3';
 
 export const GITHUB_RELEASES_LATEST_URL =
   'https://api.github.com/repos/bryanceronai-ui/comite-ujieres/releases/latest';
@@ -8,6 +8,14 @@ export interface AppUpdateInfo {
   downloadUrl: string;
   releaseUrl: string;
   body: string;
+}
+
+export interface UpdateCheckResult {
+  status: 'up-to-date' | 'update-available' | 'offline' | 'error';
+  updateInfo: AppUpdateInfo | null;
+  latestKnownVersion: string;
+  checkedAt: string;
+  detail: string;
 }
 
 interface GitHubReleaseAsset {
@@ -75,7 +83,21 @@ function getSafeHttpsUrl(value: unknown): string | null {
   }
 }
 
-export async function checkLatestRelease(signal?: AbortSignal): Promise<AppUpdateInfo | null> {
+export async function checkLatestReleaseStatus(
+  signal?: AbortSignal
+): Promise<UpdateCheckResult> {
+  const checkedAt = new Date().toISOString();
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return {
+      status: 'offline',
+      updateInfo: null,
+      latestKnownVersion: APP_VERSION,
+      checkedAt,
+      detail: 'Sin conexión a internet en este momento.',
+    };
+  }
+
   try {
     const res = await fetch(GITHUB_RELEASES_LATEST_URL, {
       method: 'GET',
@@ -86,15 +108,46 @@ export async function checkLatestRelease(signal?: AbortSignal): Promise<AppUpdat
       signal,
     });
 
-    if (!res.ok) return null;
+    if (res.status === 404) {
+      return {
+        status: 'up-to-date',
+        updateInfo: null,
+        latestKnownVersion: APP_VERSION,
+        checkedAt,
+        detail: 'No hay una versión superior publicada en el repositorio.',
+      };
+    }
+
+    if (!res.ok) {
+      return {
+        status: 'error',
+        updateInfo: null,
+        latestKnownVersion: APP_VERSION,
+        checkedAt,
+        detail: `No se pudo consultar el servidor de versiones (código ${res.status}).`,
+      };
+    }
 
     const data = (await res.json()) as GitHubReleaseResponse;
-    if (data.draft || data.prerelease) return null;
-    if (typeof data.tag_name !== 'string') return null;
+    if (data.draft || data.prerelease || typeof data.tag_name !== 'string') {
+      return {
+        status: 'up-to-date',
+        updateInfo: null,
+        latestKnownVersion: APP_VERSION,
+        checkedAt,
+        detail: 'La versión instalada corresponde a la última versión estable.',
+      };
+    }
 
     const cleanTag = cleanVersionTag(data.tag_name);
     if (!isVersionNewer(cleanTag, APP_VERSION)) {
-      return null;
+      return {
+        status: 'up-to-date',
+        updateInfo: null,
+        latestKnownVersion: cleanTag || APP_VERSION,
+        checkedAt,
+        detail: `Tienes instalada la última versión disponible (${APP_VERSION}).`,
+      };
     }
 
     const firstAssetUrl =
@@ -103,15 +156,42 @@ export async function checkLatestRelease(signal?: AbortSignal): Promise<AppUpdat
         : null;
     const htmlUrl = getSafeHttpsUrl(data.html_url);
     const downloadUrl = firstAssetUrl || htmlUrl;
-    if (!downloadUrl) return null;
+    if (!downloadUrl) {
+      return {
+        status: 'up-to-date',
+        updateInfo: null,
+        latestKnownVersion: APP_VERSION,
+        checkedAt,
+        detail: 'No hay paquete de descarga válido para la nueva versión.',
+      };
+    }
 
-    return {
+    const info: AppUpdateInfo = {
       version: cleanTag,
       downloadUrl,
       releaseUrl: htmlUrl || downloadUrl,
       body: typeof data.body === 'string' ? data.body.trim() : '',
     };
+
+    return {
+      status: 'update-available',
+      updateInfo: info,
+      latestKnownVersion: cleanTag,
+      checkedAt,
+      detail: `Se encontró la versión ${cleanTag} disponible para instalar.`,
+    };
   } catch {
-    return null;
+    return {
+      status: typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error',
+      updateInfo: null,
+      latestKnownVersion: APP_VERSION,
+      checkedAt,
+      detail: 'No se pudo contactar con el servidor de actualizaciones.',
+    };
   }
+}
+
+export async function checkLatestRelease(signal?: AbortSignal): Promise<AppUpdateInfo | null> {
+  const result = await checkLatestReleaseStatus(signal);
+  return result.updateInfo;
 }

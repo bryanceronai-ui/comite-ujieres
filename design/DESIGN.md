@@ -1,4 +1,4 @@
-# Sistema de diseño — Comité de Ujieres · IPUE Barakaldo
+# Sistema de diseño — Comité de Ujieres
 
 Este documento recoge las reglas visuales y de interacción reales que utiliza la aplicación. Todos los colores, tamaños, alturas y patrones están pensados para ofrecer **alta legibilidad en tema oscuro** y **comodidad táctil** en ordenador, tablet y móvil.
 
@@ -19,9 +19,9 @@ Este documento recoge las reglas visuales y de interacción reales que utiliza l
 
 ### Pantalla de inicio
 1. **Crédito superior izquierdo**: aparece **encima** de la fila del logotipo y el título, con separación inferior `8px` (`mb-2`):
-   - Texto exacto: `‹ Creado por: Bryan Ceron`
-   - Estilo: `14px`, peso normal (`400`), color `#6b7280` (hover `#9ca3af`), sin subrayado.
-2. **Cabecera principal**: logotipo de IPUE Barakaldo (`110px × 110px` en móvil, `160px × 160px` en escritorio, `object-contain`) a la izquierda; junto a él, título `Comité de Ujieres` en `44px` negrita (`#F2A65A`) y subtítulo en `18px` (`#9ca3b0`).
+  - Texto exacto: `‹ Creado por: Bryan Ceron`
+  - Estilo: `14px`, peso normal (`400`), color `#6b7280` (hover `#9ca3af`), sin subrayado.
+2. **Cabecera principal**: logotipo del Comité de Ujieres (`110px × 110px` en móvil, `160px × 160px` en escritorio, `object-contain`) a la izquierda; junto a él, título `Comité de Ujieres` en `44px` negrita (`#F2A65A`) y subtítulo en `18px` (`#9ca3b0`).
 3. **Pie de página**: nota informativa separada por borde superior `#1e222b` (`15px`, `#6f7685`) y, centrado debajo, el crédito `‹ Creado por: Bryan Ceron` en `15px` (`#9ca3af`).
 
 ### Vistas internas (barra superior fija)
@@ -100,35 +100,4 @@ En `:hover`, la tarjeta se eleva `-2px` (`hover:-translate-y-0.5`) en `150ms` y 
 | **Acento contorno** | `min-h-[52px] rounded-[12px] border border-[#F2A65A] bg-[#F2A65A]/10 px-[28px] text-[17px] font-medium text-[#F2A65A] hover:bg-[#F2A65A]/20` | *Compartir turnos*, botones de acción destacada secundaria. |
 | **Secundario** | `min-h-[52px] rounded-[12px] border border-[#2d3340] bg-[#222630] px-[28px] text-[17px] font-medium text-[#e6e8ec] (o #d4d8e0) hover:bg-[#2a2f3c]` | Cancelar, Generar turnos rotativos, PDF, acciones neutras. |
 | **Peligro (botón barra)** | `min-h-[52px] rounded-[12px] border border-red-500/35 bg-red-500/10 px-[28px] text-[17px] font-medium text-red-300 hover:border-red-500/60 hover:bg-red-500/20` | *Vaciar para el próximo mes*. |
-| **Peligro (confirmación)** | `min-h-[52px] rounded-[12px] bg-red-600 px-[28px] text-[17px] font-semibold text-white hover:bg-red-500 disabled:opacity-40` | Botón *Eliminar* / *Borrar* dentro de modales de confirmación. |
-| **Botón de acción / icono en fila** | `h-[44px] w-[44px] rounded-[10px] border border-[#2d3340] bg-[#222630] text-[#9ca3b0] hover:text-white` (y `hover:border-red-500/40 hover:text-red-400` si borra) | Editar, borrar fila o eliminar miembro. |
-
----
-
-## 8. Insignias y alertas
-
-### Insignias (badges)
-- **Hoy (Turnos)**: `rounded-md bg-emerald-500/20 px-2.5 py-0.5 text-[13px] font-semibold text-emerald-400`.
-- **Hoy (Simpatizantes)**: `rounded-md bg-[#F2A65A]/20 px-2.5 py-0.5 text-[13px] font-semibold text-[#F2A65A]`.
-- **Falta N (turno incompleto)**: `rounded-md border border-[#F2A65A]/45 bg-[#F2A65A]/15 px-2.5 py-0.5 text-[13px] font-semibold text-[#F2A65A]`.
-- **N por revisar (tarjeta Simpatizantes)**: `rounded-lg bg-[#E8C547]/15 px-3 py-1.5 text-[15px] font-semibold text-[#E8C547]`.
-- **Estado de miembro (`Activo` / `Inactivo`)**: `min-h-[44px] rounded-[10px] border px-3 text-[14px] font-medium`:
-  - Activo: `border-emerald-500/35 bg-emerald-500/15 text-emerald-300`.
-  - Inactivo: `border-[#2d3340] bg-[#222630] text-[#8a91a0]`.
-
-### Alertas y avisos
-- **Aviso positivo con acción (`Deshacer`)**: `rounded-[12px] border border-emerald-500/35 bg-emerald-500/10 px-5 py-3.5 text-[16px] text-emerald-200`, con botón interno `min-h-[42px] rounded-[10px] border border-emerald-400/50 bg-[#14171d] px-4 text-[15px] font-semibold text-emerald-300`.
-- **Confirmación de guardado / copiado**: `text-[15px] font-medium text-emerald-400` o cápsula `rounded-lg bg-emerald-500/15 px-3 py-1.5 text-[15px] text-emerald-300`.
-- **Advertencia (ámbar)**: `rounded-[12px] border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-[15px] text-amber-200` con icono `text-amber-400`.
-- **Error de validación**: `text-[15px] font-medium text-red-400` (`role="alert"`).
-- **Opción destructiva seleccionada (modal Vaciar)**: `border-red-500/60 bg-red-500/10` con texto de recuento en `13px font-medium text-red-300`.
-
----
-
-## 9. Modales
-
-- **Telón de fondo (`backdrop`)**: `fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs` (`bg-black/80` en *Compartir turnos*).
-- **Contenedor del diálogo**: `rounded-xl border border-[#2a2f3a] bg-[#1a1d24] p-[28px] shadow-2xl` (máximos según contenido: `max-w-lg` confirmaciones, `max-w-xl` vaciar, `max-w-2xl` formularios, `max-w-3xl` reparto rotativo, `max-w-4xl` compartir turnos; `max-h-[92vh] overflow-y-auto` en modales extensos).
-- **Cabecera del modal**: título a la izquierda (`20px–24px` blanco en negrita) + subtítulo opcional (`15px text-[#9ca3b0]`); botón cerrar a la derecha de `44px × 44px` (`rounded-[12px] text-[#8a91a0] hover:bg-[#252a34] hover:text-white`).
-- **Icono de advertencia (`ConfirmModal`)**: caja `44px × 44px` (`h-11 w-11 rounded-[12px]`) con `bg-red-500/15 text-red-400` en peligro o `bg-[#F2A65A]/15 text-[#F2A65A]` en aviso.
-- **Pie de acciones**: `flex flex-col-reverse gap-3 md:flex-row md:items-center md:justify-end`, colocando el botón primario/peligro arriba en móvil y a la derecha en escritorio.
+| **Peligro (confirmación)** | `min-h-[52px] rounded-[12px] bg-red-600 px-[28px] text-[17px] font-semibold text-white hover:bg-red-500 disabled:opacity-40` | Botón *

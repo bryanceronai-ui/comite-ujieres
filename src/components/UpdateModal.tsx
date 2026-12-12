@@ -1,6 +1,7 @@
 import React from 'react';
 import { Download, ShieldCheck, X } from 'lucide-react';
 import { APP_VERSION, AppUpdateInfo } from '../utils/updateChecker';
+import { useI18n } from '../utils/i18n';
 
 interface UpdateModalProps {
   updateInfo: AppUpdateInfo | null;
@@ -8,6 +9,7 @@ interface UpdateModalProps {
 }
 
 export const UpdateModal: React.FC<UpdateModalProps> = ({ updateInfo, onClose }) => {
+  const { t } = useI18n();
   if (!updateInfo) return null;
 
   return (
@@ -24,11 +26,12 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ updateInfo, onClose })
               <Download className="h-6 w-6" />
             </div>
             <div>
-              <h3 id="update-modal-title" className="text-[20px] font-bold text-white">
-                Nueva versión disponible ({updateInfo.version})
+              <h3 id="update-modal-title" className="text-[22px] font-bold text-white">
+                {t('updateAvailableTitle')} ({updateInfo.version})
               </h3>
-              <p className="mt-1 text-[15px] text-[#9ca3b0]">
-                Versión actual: <span className="font-mono-tabular text-[#d4d8e0]">{APP_VERSION}</span>
+              <p className="mt-1 text-[16px] text-[#b4bac6]">
+                {t('currentVersionLabel')}{' '}
+                <span className="font-mono-tabular text-[#e6e8ec]">{APP_VERSION}</span>
               </p>
             </div>
           </div>
@@ -36,8 +39,8 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ updateInfo, onClose })
           <button
             type="button"
             onClick={onClose}
-            className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[12px] text-[#8a91a0] transition-colors hover:bg-[#252a34] hover:text-white"
-            aria-label="Cerrar"
+            className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[12px] text-[#b0b7c4] transition-colors hover:bg-[#252a34] hover:text-white"
+            aria-label={t('close')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -45,21 +48,18 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ updateInfo, onClose })
 
         {updateInfo.body && (
           <div className="mt-5">
-            <p className="text-[14px] font-semibold uppercase tracking-wider text-[#9ca3b0]">
-              Novedades de la versión
+            <p className="text-[15px] font-semibold uppercase tracking-wider text-[#b4bac6]">
+              {t('releaseNotesHeading')}
             </p>
-            <div className="mt-2 max-h-60 overflow-y-auto rounded-[12px] border border-[#282d39] bg-[#12151b] p-4 text-[15px] leading-relaxed whitespace-pre-wrap text-[#d4d8e0]">
+            <div className="mt-2 max-h-60 overflow-y-auto rounded-[12px] border border-[#282d39] bg-[#12151b] p-4 text-[16px] leading-relaxed whitespace-pre-wrap text-[#e6e8ec]">
               {updateInfo.body}
             </div>
           </div>
         )}
 
-        <div className="mt-5 flex items-start gap-2.5 rounded-[12px] border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-[14px] text-emerald-200">
+        <div className="mt-5 flex items-start gap-2.5 rounded-[12px] border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-[15px] text-emerald-200">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
-          <span>
-            Tus datos guardados en este dispositivo (registros, simpatizantes y turnos) no se
-            borrarán ni se modificarán al descargar la actualización.
-          </span>
+          <span>{t('updateDataSafeNote')}</span>
         </div>
 
         <div className="mt-6 flex flex-col-reverse gap-3 md:flex-row md:items-center md:justify-end">
@@ -68,7 +68,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ updateInfo, onClose })
             onClick={onClose}
             className="min-h-[52px] w-full rounded-[12px] border border-[#2d3340] bg-[#222630] px-[24px] text-[17px] font-medium text-[#d4d8e0] transition-colors hover:bg-[#2a2f3c] hover:text-white md:w-auto"
           >
-            Cerrar
+            {t('close')}
           </button>
           <a
             href={updateInfo.downloadUrl}
@@ -77,7 +77,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ updateInfo, onClose })
             className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[12px] bg-emerald-500 px-[24px] text-[17px] font-semibold text-[#0d1411] transition-colors hover:bg-emerald-400 md:w-auto"
           >
             <Download className="h-5 w-5" />
-            Descargar actualización
+            {t('downloadUpdate')}
           </a>
         </div>
       </div>

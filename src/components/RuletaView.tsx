@@ -14,6 +14,8 @@ import { formatFechaMedia, getTodayMadridISO } from '../utils/dates';
 import { generateId } from '../utils/storage';
 import { ConfirmModal } from './ConfirmModal';
 import { RuletaFondoLayer, RuletaStage } from './RuletaStage';
+import { useI18n } from '../utils/i18n';
+import { useHoverTip } from '../utils/useHoverTip';
 
 interface RuletaViewProps {
   config: ConfigRuleta;
@@ -74,6 +76,8 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
   onSaveConfig,
   onSendRuletaToPantalla,
 }) => {
+  const { t } = useI18n();
+  const tip = useHoverTip();
   const listaActiva: ListaRuleta = useMemo(
     () => config.listas.find((l) => l.id === config.listaActivaId) || config.listas[0],
     [config.listas, config.listaActivaId]
@@ -578,12 +582,12 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1900px] px-[24px] py-7">
+    <div className="w-full px-4 py-6 sm:px-[24px]">
       <div className="flex flex-col gap-[24px] lg:flex-row lg:items-stretch">
         {/* LEFT COLUMN: Listas & Nombres */}
-        <section className="w-full shrink-0 rounded-xl border border-[#242832] bg-[#1a1d24] p-[28px] flex flex-col lg:w-[390px]">
+        <section className="flex w-full shrink-0 flex-col rounded-xl border border-[#242832] bg-[#1a1d24] p-5 sm:p-[28px] lg:w-[360px] xl:w-[400px]">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-[24px] font-bold text-white">Listas</h2>
+            <h2 className="text-[24px] font-bold text-white">{t('listsTitle')}</h2>
             <button
               type="button"
               onClick={() => {
@@ -593,7 +597,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border border-[#2d3340] bg-[#111318] px-4 text-[16px] font-medium text-[#e6e8ec] transition-colors hover:border-[#F2A65A]/70 hover:text-white"
             >
               <Plus className="h-4 w-4" />
-              Nueva
+              {t('newList')}
             </button>
           </div>
 
@@ -605,12 +609,12 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                 onChange={(e) => setNewListName(e.target.value)}
                 placeholder="Nombre de la lista..."
                 autoFocus
-                className="min-h-[48px] w-full rounded-[10px] border border-[#2a2f3a] bg-[#0d0f14] px-3.5 text-[16px] text-white focus:border-[#F2A65A] focus:outline-none"
+                className="min-h-[48px] w-full rounded-[10px] border border-[#2a2f3a] bg-[#0d0f14] px-3.5 text-[17px] text-white placeholder-[#848d9e] focus:border-[#F2A65A] focus:outline-none"
               />
               <div className="flex gap-2">
                 <button
                   type="submit"
-                  className="flex-1 min-h-[44px] rounded-[10px] bg-[#F2A65A] px-3 text-[15px] font-semibold text-[#111318] hover:bg-[#f5b473]"
+                  className="flex-1 min-h-[44px] rounded-[10px] bg-[#F2A65A] px-3 text-[16px] font-semibold text-[#111318] hover:bg-[#f5b473]"
                 >
                   Crear
                 </button>
@@ -620,7 +624,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                     setCreatingList(false);
                     setNewListName('');
                   }}
-                  className="min-h-[44px] rounded-[10px] border border-[#2d3340] px-3 text-[15px] text-[#9ca3b0] hover:text-white"
+                  className="min-h-[44px] rounded-[10px] border border-[#2d3340] px-3 text-[16px] text-[#b4bac6] hover:text-white"
                 >
                   Cancelar
                 </button>
@@ -645,18 +649,17 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                   key={lista.id}
                   type="button"
                   onClick={() => handleSelectList(lista.id)}
-                  className={`flex min-h-[50px] w-full items-center justify-between rounded-[12px] border px-4 py-2.5 text-left text-[17px] font-medium transition-colors ${
+                  className={`flex min-h-[50px] w-full items-center justify-between rounded-[12px] border px-4 py-2.5 text-left text-[17.5px] font-medium transition-colors ${
                     isSelected
                       ? 'border-[#F2A65A]/80 bg-[#2d241c] text-white'
-                      : 'border-[#262b36] bg-[#111318] text-[#b4bac6] hover:border-[#3a4150] hover:text-white'
+                      : 'border-[#262b36] bg-[#111318] text-[#c4cad6] hover:border-[#3a4150] hover:text-white'
                   }`}
                 >
                   <span className="truncate pr-2">{lista.nombre}</span>
                   <span
-                    className={`font-mono-tabular text-[15px] ${
-                      isSelected ? 'text-[#F2A65A]' : 'text-[#8a91a0]'
+                    className={`font-mono-tabular text-[15.5px] ${
+                      isSelected ? 'text-[#F2A65A]' : 'text-[#b0b7c4]'
                     }`}
-                    title={`${activeCount} activos de ${allCount}`}
                   >
                     {activeCount}
                   </span>
@@ -666,7 +669,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
           </div>
 
           {/* Rename / Delete actions */}
-          <div className="mt-3 flex flex-wrap items-center gap-4 text-[15px]">
+          <div className="mt-3 flex flex-wrap items-center gap-4 text-[15.5px]">
             <button
               type="button"
               onClick={() => {
@@ -682,7 +685,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
               type="button"
               disabled={config.listas.length <= 1}
               onClick={() => setConfirmDeleteList(true)}
-              className="font-medium text-[#8a91a0] transition-colors hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40"
+              className="font-medium text-[#b0b7c4] transition-colors hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Borrar lista
             </button>
@@ -710,33 +713,35 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
           <div className="mt-5 flex flex-1 flex-col">
             <label
               htmlFor="ruleta-nombres-textarea"
-              className="mb-2 block text-[15px] font-semibold text-white"
+              className="mb-2 block text-[16px] font-semibold text-white"
             >
-              Nombres <span className="font-normal text-[#9ca3b0]">({nombresActivos.length})</span>
+              {t('namesLabel')}{' '}
+              <span className="font-normal text-[#b4bac6]">({nombresActivos.length})</span>
             </label>
             <textarea
               id="ruleta-nombres-textarea"
               value={listaActiva.nombresTexto}
               onChange={(e) => updateListaActiva({ nombresTexto: e.target.value })}
               placeholder={'Escribe un nombre por línea...\nEjemplo:\nSamuel Paredes\nElena Morales'}
-              className="min-h-[340px] w-full flex-1 resize-y rounded-[12px] border border-[#2a2f3a] bg-[#0d0f14] p-[16px] text-[18px] leading-relaxed text-white placeholder-[#555c6b] focus:border-[#F2A65A] focus:outline-none lg:min-h-[430px]"
+              className="min-h-[340px] w-full flex-1 resize-y rounded-[12px] border border-[#2a2f3a] bg-[#0d0f14] p-[16px] text-[18px] leading-relaxed text-white placeholder-[#848d9e] focus:border-[#F2A65A] focus:outline-none lg:min-h-[430px]"
             />
-            <p className="mt-2.5 text-[14px] text-[#8a91a0]">
+            <p className="mt-2.5 text-[15px] text-[#b4bac6]">
               Se guarda solo. Hasta {MAX_NOMBRES_RULETA} nombres.
             </p>
             <button
               type="button"
               onClick={openImportModal}
-              className="mt-4 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[12px] border border-[#F2A65A]/70 bg-[#111318] px-4 text-[16px] font-semibold text-[#F2A65A] transition-colors hover:bg-[#F2A65A]/15"
+              title={tip('Trae nombres registrados por fecha o desde la lista de simpatizantes', 'Imports registered visitor names by date or from all visitors')}
+              className="mt-4 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[12px] border border-[#F2A65A]/70 bg-[#111318] px-4 text-[16.5px] font-semibold text-[#F2A65A] transition-colors hover:bg-[#F2A65A]/15"
             >
               <Users className="h-5 w-5 shrink-0" />
-              Importar simpatizantes
+              {t('importVisitors')}
             </button>
           </div>
         </section>
 
         {/* CENTER COLUMN: Stage + Girar button */}
-        <section className="flex min-w-0 flex-1 flex-col items-center justify-between rounded-xl border border-[#242832] bg-[#1a1d24] p-[28px]">
+        <section className="flex min-w-0 flex-1 flex-col items-center justify-between rounded-xl border border-[#242832] bg-[#1a1d24] p-5 sm:p-[28px]">
           <div className="w-full flex-1 flex flex-col">
             <RuletaStage
               nombres={nombresActivos}
@@ -766,21 +771,21 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
               className="inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-[12px] bg-[#F2A65A] px-[28px] text-[17px] font-semibold text-[#111318] shadow-lg transition-colors hover:bg-[#f5b473] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:min-w-[210px]"
             >
               <span aria-hidden="true">🎡</span>
-              {isSpinning ? 'Girando...' : 'Girar'}
+              {isSpinning ? t('spinning') : t('spinWheel')}
             </button>
           </div>
         </section>
 
         {/* RIGHT COLUMN: Pantalla, Fondo, Sonido, Opciones */}
-        <aside className="w-full shrink-0 rounded-xl border border-[#242832] bg-[#1a1d24] p-[28px] flex flex-col gap-5 lg:w-[390px]">
+        <aside className="flex w-full shrink-0 flex-col gap-5 rounded-xl border border-[#242832] bg-[#1a1d24] p-5 sm:p-[28px] lg:w-[360px] xl:w-[400px]">
           {/* Pantalla */}
           <div>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[24px] font-bold text-white">Pantalla</h2>
+              <h2 className="text-[24px] font-bold text-white">{t('screenHeading')}</h2>
               {isLiveOnPantalla && (
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[13px] font-semibold text-emerald-300">
                   <Monitor className="h-3.5 w-3.5" />
-                  En pantalla
+                  {t('onScreenBadge')}
                 </span>
               )}
             </div>
@@ -791,7 +796,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                 onClick={handleSendToPantalla}
                 className="min-h-[52px] flex-1 rounded-[12px] bg-[#F2A65A] px-5 text-[17px] font-semibold text-[#111318] transition-colors hover:bg-[#f5b473] whitespace-nowrap"
               >
-                Enviar a pantalla
+                {t('sendToScreen')}
               </button>
               <button
                 type="button"
@@ -799,11 +804,11 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                 disabled={!isLiveOnPantalla}
                 className="min-h-[52px] rounded-[12px] border border-[#2d3340] bg-[#111318] px-5 text-[17px] font-medium text-[#d4d8e0] transition-colors hover:border-[#3d4454] hover:text-white disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
               >
-                Quitar
+                {t('removeFromScreen')}
               </button>
             </div>
 
-            <p className="mt-3 text-[14px] leading-relaxed text-[#8a91a0]">
+            <p className="mt-3 text-[15.5px] leading-relaxed text-[#b4bac6]">
               Con la ruleta en pantalla, «Girar» la gira allí. Proyectar otra cosa, «Limpiar» o F8 la quitan.
             </p>
           </div>
@@ -812,9 +817,9 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
           <div>
             <label
               htmlFor="ruleta-titulo-pantalla"
-              className="mb-2 block text-[15px] font-medium text-[#d4d8e0]"
+              className="mb-2 block text-[16px] font-medium text-[#e6e8ec]"
             >
-              Título en pantalla (opcional)
+              {t('screenTitleOptional')}
             </label>
             <input
               id="ruleta-titulo-pantalla"
@@ -822,13 +827,15 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
               value={config.tituloPantalla}
               onChange={(e) => updateConfig({ tituloPantalla: e.target.value })}
               placeholder="¿Quién dirige la oración?"
-              className="min-h-[56px] w-full rounded-[12px] border border-[#2a2f3a] bg-[#0d0f14] p-[16px] text-[18px] text-white placeholder-[#555c6b] focus:border-[#F2A65A] focus:outline-none"
+              className="min-h-[56px] w-full rounded-[12px] border border-[#2a2f3a] bg-[#0d0f14] p-[16px] text-[18px] text-white placeholder-[#848d9e] focus:border-[#F2A65A] focus:outline-none"
             />
           </div>
 
           {/* Fondo */}
           <div>
-            <span className="mb-2.5 block text-[15px] font-semibold text-white">Fondo</span>
+            <span className="mb-2.5 block text-[16px] font-semibold text-white">
+              {t('backgroundTitle')}
+            </span>
             <div className="grid grid-cols-3 gap-2.5">
               {PRESET_FONDOS.map((item) => {
                 const selected = config.fondo === item.id;
@@ -844,7 +851,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                     }`}
                   >
                     <RuletaFondoLayer fondo={item.id} compact />
-                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent py-1 text-[13px] font-semibold text-white drop-shadow">
+                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent py-1 text-[14px] font-semibold text-white drop-shadow">
                       {item.label}
                     </span>
                   </button>
@@ -854,10 +861,11 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowFondoModal(true)}
-                className={`relative flex h-[64px] items-center justify-center overflow-hidden rounded-[10px] border border-dashed px-2 text-center text-[13px] font-medium leading-tight transition-colors ${
+                title={tip('Elige un color liso o sube una imagen propia de fondo', 'Pick a solid color or upload your own background image')}
+                className={`relative flex h-[64px] items-center justify-center overflow-hidden rounded-[10px] border border-dashed px-2 text-center text-[14px] font-medium leading-tight transition-colors ${
                   config.fondo === 'personalizado'
                     ? 'border-[#F2A65A] bg-[#2a221b] text-[#F2A65A]'
-                    : 'border-[#3a4150] bg-[#111318] text-[#b4bac6] hover:border-[#F2A65A]/70 hover:text-white'
+                    : 'border-[#3a4150] bg-[#111318] text-[#c4cad6] hover:border-[#F2A65A]/70 hover:text-white'
                 }`}
               >
                 {config.fondo === 'personalizado' && config.fondoPersonalizado ? (
@@ -867,7 +875,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                       personalizado={config.fondoPersonalizado}
                       compact
                     />
-                    <span className="relative z-10 rounded bg-black/65 px-1.5 py-0.5 text-[12px] font-semibold text-white">
+                    <span className="relative z-10 rounded bg-black/65 px-1.5 py-0.5 text-[13px] font-semibold text-white">
                       Personalizado
                     </span>
                   </>
@@ -898,7 +906,9 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
 
           {/* Checkboxes */}
           <div className="space-y-3.5">
-            <label className="flex cursor-pointer items-start gap-3 text-[16px] text-[#e6e8ec]">
+            <label
+              className="flex cursor-pointer items-start gap-3 text-[16.5px] text-[#f1f3f7]"
+            >
               <input
                 type="checkbox"
                 checked={config.confeti}
@@ -908,7 +918,9 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
               <span>Confeti para quien sale.</span>
             </label>
 
-            <label className="flex cursor-pointer items-start gap-3 text-[16px] text-[#e6e8ec]">
+            <label
+              className="flex cursor-pointer items-start gap-3 text-[16.5px] text-[#f1f3f7]"
+            >
               <input
                 type="checkbox"
                 checked={config.sinRepetir}
@@ -924,17 +936,18 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
 
           {/* Fuera de la ruleta */}
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#262b36] bg-[#0d0f14] px-4 py-3.5">
-            <span className="text-[15px] text-[#9ca3b0]">
-              Fuera de la ruleta:{' '}
+            <span className="text-[16px] text-[#b4bac6]">
+              {t('outsideWheel')}{' '}
               <strong className="font-mono-tabular text-white">{listaActiva.excluidos.length}</strong>
             </span>
             <button
               type="button"
               onClick={handleRestoreAll}
               disabled={listaActiva.excluidos.length === 0 && !pendienteExcluir}
-              className="text-[15px] font-semibold text-[#F2A65A] transition-colors hover:text-[#f7ba7b] disabled:cursor-not-allowed disabled:opacity-40"
+              title={tip('Devuelve a la ruleta los nombres excluidos', 'Puts excluded names back on the wheel')}
+              className="text-[16px] font-semibold text-[#F2A65A] transition-colors hover:text-[#f7ba7b] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Volver a poner a todos
+              {t('restoreAllNames')}
             </button>
           </div>
         </aside>
@@ -975,7 +988,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
 
             <div className="mt-5 space-y-5">
               <div>
-                <span className="mb-2.5 block text-[15px] font-medium text-[#d4d8e0]">
+                <span className="mb-2.5 block text-[16px] font-medium text-[#e6e8ec]">
                   Color de fondo
                 </span>
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -1006,7 +1019,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
               </div>
 
               <div className="border-t border-[#262b36] pt-5">
-                <span className="mb-2.5 block text-[15px] font-medium text-[#d4d8e0]">
+                <span className="mb-2.5 block text-[16px] font-medium text-[#e6e8ec]">
                   Imagen desde este equipo
                 </span>
                 <button
@@ -1072,7 +1085,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                   className={`h-[46px] rounded-full border px-5 text-[16px] font-medium transition-colors whitespace-nowrap ${
                     importModo === 'hoy'
                       ? 'border-[#F2A65A] bg-[#F2A65A]/15 text-[#F2A65A]'
-                      : 'border-[#2d3340] bg-[#111318] text-[#9ca3b0] hover:text-white'
+                      : 'border-[#2d3340] bg-[#111318] text-[#b4bac6] hover:text-white'
                   }`}
                 >
                   Solo los de hoy
@@ -1083,7 +1096,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                   className={`h-[46px] rounded-full border px-5 text-[16px] font-medium transition-colors whitespace-nowrap ${
                     importModo === 'fecha'
                       ? 'border-[#F2A65A] bg-[#F2A65A]/15 text-[#F2A65A]'
-                      : 'border-[#2d3340] bg-[#111318] text-[#9ca3b0] hover:text-white'
+                      : 'border-[#2d3340] bg-[#111318] text-[#b4bac6] hover:text-white'
                   }`}
                 >
                   Los de una fecha
@@ -1094,7 +1107,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                   className={`h-[46px] rounded-full border px-5 text-[16px] font-medium transition-colors whitespace-nowrap ${
                     importModo === 'todos'
                       ? 'border-[#F2A65A] bg-[#F2A65A]/15 text-[#F2A65A]'
-                      : 'border-[#2d3340] bg-[#111318] text-[#9ca3b0] hover:text-white'
+                      : 'border-[#2d3340] bg-[#111318] text-[#b4bac6] hover:text-white'
                   }`}
                 >
                   Todos
@@ -1105,7 +1118,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                 <div className="flex flex-wrap items-center gap-3">
                   <label
                     htmlFor="import-simpatizantes-fecha"
-                    className="text-[15px] text-[#9ca3b0]"
+                    className="text-[16px] font-medium text-[#c4cad6]"
                   >
                     Fecha de última visita:
                   </label>
@@ -1114,7 +1127,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                     type="date"
                     value={importFecha}
                     onChange={(e) => setImportFecha(e.target.value)}
-                    className="min-h-[48px] rounded-[12px] border border-[#2d3340] bg-[#0d0f14] px-4 text-[17px] text-white focus:border-[#F2A65A] focus:outline-none"
+                    className="min-h-[48px] rounded-[12px] border border-[#2d3340] bg-[#0d0f14] px-4 font-mono-tabular text-[17px] text-white focus:border-[#F2A65A] focus:outline-none"
                   />
                 </div>
               )}
@@ -1126,14 +1139,14 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                 type="button"
                 onClick={handleToggleAllImport}
                 disabled={importFilteredSimpatizantes.length === 0}
-                className="text-[15px] font-semibold text-[#F2A65A] transition-colors hover:text-[#f7ba7b] disabled:cursor-not-allowed disabled:opacity-40"
+                className="text-[16px] font-semibold text-[#F2A65A] transition-colors hover:text-[#f7ba7b] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {importFilteredSimpatizantes.length > 0 &&
                 importFilteredSimpatizantes.every((s) => selectedImportIds.has(s.id))
                   ? 'Quitar todos'
                   : 'Marcar todos'}
               </button>
-              <span className="text-[15px] font-semibold text-white">
+              <span className="text-[16px] font-semibold text-white">
                 {selectedImportNames.length} seleccionados
               </span>
             </div>
@@ -1141,7 +1154,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
             {/* Checklist */}
             <div className="mt-3 min-h-[160px] flex-1 space-y-1.5 overflow-y-auto pr-1">
               {importFilteredSimpatizantes.length === 0 ? (
-                <div className="flex h-full min-h-[150px] items-center justify-center rounded-xl border border-dashed border-[#2a2f3a] bg-[#111318] p-6 text-center text-[16px] text-[#8a91a0]">
+                <div className="flex h-full min-h-[150px] items-center justify-center rounded-xl border border-dashed border-[#2a2f3a] bg-[#111318] p-6 text-center text-[17px] text-[#b0b7c4]">
                   No hay simpatizantes registrados para este filtro.
                 </div>
               ) : (
@@ -1163,11 +1176,11 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                           onChange={() => handleToggleOneImport(s.id)}
                           className="h-5 w-5 shrink-0 rounded border-[#3a4150] accent-[#F2A65A]"
                         />
-                        <span className="truncate text-[17px] font-medium text-white">
+                        <span className="truncate text-[17.5px] font-medium text-white">
                           {s.nombre}
                         </span>
                       </span>
-                      <span className="shrink-0 font-mono-tabular text-[14px] text-[#8a91a0]">
+                      <span className="shrink-0 font-mono-tabular text-[15px] text-[#b0b7c4]">
                         {formatFechaMedia(s.ultimaVisita)}
                       </span>
                     </label>
@@ -1178,7 +1191,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
 
             {/* 120 names limit warning */}
             {(importExceedsLimitForAppend || importExceedsLimitForNew) && (
-              <div className="mt-4 flex items-start gap-2.5 rounded-[12px] border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-[15px] text-amber-200">
+              <div className="mt-4 flex items-start gap-2.5 rounded-[12px] border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-[15.5px] text-amber-200">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
                 <span>
                   {importExceedsLimitForNew
@@ -1194,7 +1207,7 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                 <div>
                   <label
                     htmlFor="import-new-list-name"
-                    className="mb-1.5 block text-[15px] font-medium text-[#d4d8e0]"
+                    className="mb-1.5 block text-[16px] font-medium text-[#e6e8ec]"
                   >
                     Nombre de la nueva lista
                   </label>
@@ -1208,12 +1221,12 @@ export const RuletaView: React.FC<RuletaViewProps> = ({
                     }}
                     placeholder="Ej. Rifa evangelismo"
                     autoFocus
-                    className="min-h-[52px] w-full rounded-[12px] border border-[#2a2f3a] bg-[#0d0f14] px-4 text-[17px] text-white placeholder-[#555c6b] focus:border-[#F2A65A] focus:outline-none"
+                    className="min-h-[52px] w-full rounded-[12px] border border-[#2a2f3a] bg-[#0d0f14] px-4 text-[17px] text-white placeholder-[#848d9e] focus:border-[#F2A65A] focus:outline-none"
                   />
                   {importNameError && (
-                    <p className="mt-1.5 text-[14px] text-red-400">{importNameError}</p>
+                    <p className="mt-1.5 text-[15px] text-red-400">{importNameError}</p>
                   )}
-                  <p className="mt-1.5 text-[14px] text-[#9ca3b0]">
+                  <p className="mt-1.5 text-[15px] text-[#b4bac6]">
                     Se activará automáticamente la casilla «Sin repetir».
                   </p>
                 </div>

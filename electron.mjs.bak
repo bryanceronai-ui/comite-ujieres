@@ -1,0 +1,170 @@
+import { app, BrowserWindow, Menu, ipcMain } from 'electron';
+import pkg from 'electron-updater';
+import path from 'path';
+import fs from 'fs';
+import os from 'os';
+import { fileURLToPath } from 'url';
+
+const { autoUpdater } = pkg;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const APP_TITLE = 'Asistencia, Visita y Turnos del Comité de Ujieres';
+
+app.setName(APP_TITLE);
+autoUpdater.autoDownload = false;
+autoUpdater.autoInstallOnAppQuit = true;
+
+let mainWindow = null;
+let updateDownloaded = false;
+let isDownloadingUpdate = false;
+
+function sendUpdateStatus(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('update-status', payload);
+  }
+}
+
+function createPreloadScript() {
+  const preloadPath = path.join(os.tmpdir(), 'comite-ujieres-preload.cjs');
+  const code = `
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('electronUpdater', {
+  triggerInstall: () => ipcRenderer.invoke('trigger-update-install'),
+  onStatus: (callback) => {
+    const listener = (_event, data) => callback(data);
+    ipcRenderer.on('update-status', listener);
+    return () => ipcRenderer.removeListener('update-status', listener);
+  }
+});
+`;
+  fs.writeFileSync(preloadPath, code, 'utf8');
+  return preloadPath;
+}
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    title: APP_TITLE,
+    autoHideMenuBar: true,
+    show: false,
+    webPreferences: {
+      contextIsolation: true,
+      preload: createPreloadScript()
+    }
+  });
+
+  mainWindow = win;
+  win.setMenuBarVisibility(false);
+  win.setTitle(APP_TITLE);
+
+  win.once('ready-to-show', () => {
+    win.show();
+  });
+
+  win.webContents.on('did-fail-load', (_event, code, desc) => {
+    console.error('Error al cargar la vista:', code, desc);
+    win.show();
+  });
+
+  win.loadFile(path.join(__dirname, 'dist', 'index.html'));
+}
+
+ipcMain.handle('trigger-update-install', async () => {
+  if (!app.isPackaged) {
+    return { ok: false, error: 'La actualización automática solo funciona en la app compilada.' };
+  }
+
+  if (updateDownloaded) {
+    sendUpdateStatus({ state: 'downloaded' });
+    setImmediate(() => {
+      autoUpdater.quitAndInstall(false, true);
+    });
+    return { ok: true, installing: true };
+  }
+
+  if (isDownloadingUpdate) {
+    sendUpdateStatus({ state: 'downloading' });
+    return { ok: true, downloading: true };
+  }
+
+  try {
+    sendUpdateStatus({ state: 'checking' });
+    const result = await autoUpdater.checkForUpdates();
+    if (!result?.updateInfo || result.updateInfo.version === app.getVersion()) {
+      sendUpdateStatus({ state: 'up-to-date' });
+      return { ok: true, upToDate: true };
+    }
+
+    isDownloadingUpdate = true;
+    sendUpdateStatus({ state: 'downloading', percent: 0, version: result.updateInfo.version });
+    await autoUpdater.downloadUpdate();
+    return { ok: true, downloading: true };
+  } catch (err) {
+    isDownloadingUpdate = false;
+    const message = err instanceof Error ? err.message : String(err);
+    sendUpdateStatus({ state: 'error', message });
+    return { ok: false, error: message };
+  }
+});
+
+autoUpdater.on('checking-for-update', () => {
+  sendUpdateStatus({ state: 'checking' });
+});
+
+autoUpdater.on('update-available', (info) => {
+  updateDownloaded = false;
+  sendUpdateStatus({
+    state: isDownloadingUpdate ? 'downloading' : 'available',
+    version: info?.version
+  });
+});
+
+autoUpdater.on('update-not-available', () => {
+  updateDownloaded = false;
+  isDownloadingUpdate = false;
+  sendUpdateStatus({ state: 'up-to-date' });
+});
+
+autoUpdater.on('download-progress', (progress) => {
+  isDownloadingUpdate = true;
+  sendUpdateStatus({
+    state: 'downloading',
+    percent: Math.round(progress?.percent ?? 0)
+  });
+});
+
+autoUpdater.on('update-downloaded', (info) => {
+  updateDownloaded = true;
+  isDownloadingUpdate = false;
+  sendUpdateStatus({ state: 'downloaded', percent: 100, version: info?.version });
+  setImmediate(() => {
+    autoUpdater.quitAndInstall(false, true);
+  });
+});
+
+autoUpdater.on('error', (err) => {
+  isDownloadingUpdate = false;
+  const message = err instanceof Error ? err.message : String(err);
+  console.error('Error en autoUpdater:', message);
+  sendUpdateStatus({ state: 'error', message });
+});
+
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  createWindow();
+
+  if (app.isPackaged) {
+    autoUpdater.checkForUpdates().catch((err) => {
+      console.error('Error buscando actualización:', err);
+    });
+  }
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});

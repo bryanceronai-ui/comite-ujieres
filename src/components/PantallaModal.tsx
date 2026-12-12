@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AjustesPantalla, AcompanarCulto, ModoPantallaGrupos, RegistroAsistencia } from '../types';
 import { DEFAULT_AJUSTES_PANTALLA } from '../utils/storage';
+import { useHoverTip } from '../utils/useHoverTip';
 
 interface PantallaModalProps {
   open: boolean;
@@ -37,6 +38,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
   onSend,
   onClose,
 }) => {
+  const tip = useHoverTip();
   const [draft, setDraft] = useState<AjustesPantalla>(ajustes);
 
   useEffect(() => {
@@ -138,7 +140,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
           <h2 id="pantalla-modal-title" className="text-[24px] font-semibold text-white">
             Cómo se ve en pantalla
           </h2>
-          <p className="mt-1.5 text-[17px] text-[#9ca3b0]">
+          <p className="mt-1.5 text-[17px] text-[#b4bac6]">
             {usingRealRecord
               ? 'Vista previa con los datos de este registro. Ajusta el estilo antes de proyectar.'
               : 'Al pulsar «Enviar a pantalla» en un registro. La vista previa es aproximada.'}
@@ -214,7 +216,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
                 </div>
               </div>
 
-              <p className="mt-3.5 text-[15px] leading-relaxed text-[#8f96a4]">
+              <p className="mt-3.5 text-[15.5px] leading-relaxed text-[#b4bac6]">
                 Por grupos: un renglón por grupo (los que están en 0 no salen) y el total debajo;
                 con más de 6 grupos, en dos columnas. Un registro de solo el total envía siempre el
                 total. Al 100 %, el texto es el mayor que cabe en la pantalla.
@@ -225,7 +227,8 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
               <button
                 type="button"
                 onClick={() => setDraft(DEFAULT_AJUSTES_PANTALLA)}
-                className="min-h-[44px] text-[15px] font-medium text-[#9ca3b0] underline decoration-[#555c6b] underline-offset-4 transition-colors hover:text-[#F2A65A]"
+                title={tip('Restablece tamaños, colores y posición originales', 'Resets original sizes, colors, and position')}
+                className="min-h-[44px] text-[15.5px] font-medium text-[#b4bac6] underline decoration-[#848d9e] underline-offset-4 transition-colors hover:text-[#F2A65A]"
               >
                 Valores de fábrica
               </button>
@@ -237,13 +240,13 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
             <div className="space-y-5">
               {/* Group 1: Texto */}
               <fieldset className="rounded-[12px] border border-[#2a2f3a] px-5 pb-5 pt-3">
-                <legend className="px-2 text-[15px] font-medium text-[#9ca3b0]">Texto</legend>
+                <legend className="px-2 text-[15.5px] font-medium text-[#b4bac6]">Texto</legend>
 
                 <div className="space-y-4">
                   <div className="flex flex-col gap-2 md:grid md:grid-cols-12 md:items-center md:gap-3">
                     <label
                       htmlFor="ajuste-modo-grupos"
-                      className="text-[15px] text-[#c7ccd6] md:col-span-5"
+                      className="text-[15.5px] font-medium text-[#e6e8ec] md:col-span-5"
                     >
                       De un registro por grupos
                     </label>
@@ -256,6 +259,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
                           modoGrupos: e.target.value as ModoPantallaGrupos,
                         }))
                       }
+                      title={tip('Elige proyectar el desglose por grupos o solo el número total', 'Choose whether to project each group breakdown or only the final total')}
                       className="min-h-[56px] w-full rounded-[12px] border border-[#343a47] bg-[#12151b] p-[16px] text-[18px] text-white focus:border-[#F2A65A] focus:outline-hidden md:col-span-7"
                     >
                       <option value="cada-grupo">Cada grupo y el total</option>
@@ -266,7 +270,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
                   <div className="flex flex-col gap-2 md:grid md:grid-cols-12 md:items-center md:gap-3">
                     <label
                       htmlFor="ajuste-tamano-texto"
-                      className="text-[15px] text-[#c7ccd6] md:col-span-5"
+                      className="text-[15.5px] font-medium text-[#e6e8ec] md:col-span-5"
                     >
                       Tamaño del texto
                     </label>
@@ -286,7 +290,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
                         }
                         className="h-2 flex-1 cursor-pointer accent-[#7fb3f5]"
                       />
-                      <span className="w-14 text-right font-mono-tabular text-[16px] text-[#e6e8ec]">
+                      <span className="w-16 text-right font-mono-tabular text-[16.5px] text-[#f1f3f7]">
                         {draft.tamanoTexto} %
                       </span>
                     </div>
@@ -295,7 +299,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
                   <div className="flex items-center justify-between gap-3 md:grid md:grid-cols-12">
                     <label
                       htmlFor="ajuste-color-total"
-                      className="text-[15px] text-[#c7ccd6] md:col-span-5"
+                      className="text-[15.5px] font-medium text-[#e6e8ec] md:col-span-5"
                     >
                       Color del total
                     </label>
@@ -316,7 +320,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
 
               {/* Group 2: Tipo de culto (abajo) */}
               <fieldset className="rounded-[12px] border border-[#2a2f3a] px-5 pb-5 pt-3">
-                <legend className="px-2 text-[15px] font-medium text-[#9ca3b0]">
+                <legend className="px-2 text-[15.5px] font-medium text-[#b4bac6]">
                   Tipo de culto (abajo)
                 </legend>
 
@@ -324,7 +328,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
                   <div className="flex items-center justify-between gap-3 md:grid md:grid-cols-12">
                     <label
                       htmlFor="ajuste-color-culto"
-                      className="text-[15px] text-[#c7ccd6] md:col-span-5"
+                      className="text-[15.5px] font-medium text-[#e6e8ec] md:col-span-5"
                     >
                       Color
                     </label>
@@ -344,7 +348,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
                   <div className="flex flex-col gap-2 md:grid md:grid-cols-12 md:items-center md:gap-3">
                     <label
                       htmlFor="ajuste-letra-culto"
-                      className="text-[15px] text-[#c7ccd6] md:col-span-5"
+                      className="text-[15.5px] font-medium text-[#e6e8ec] md:col-span-5"
                     >
                       Letra
                     </label>
@@ -376,7 +380,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
                     />
                     <label
                       htmlFor="ajuste-cursiva-culto"
-                      className="cursor-pointer text-[16px] text-[#c7ccd6]"
+                      className="cursor-pointer text-[16.5px] font-medium text-[#e6e8ec]"
                     >
                       Cursiva
                     </label>
@@ -385,7 +389,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
                   <div className="flex flex-col gap-2 md:grid md:grid-cols-12 md:items-center md:gap-3">
                     <label
                       htmlFor="ajuste-acompanar"
-                      className="text-[15px] text-[#c7ccd6] md:col-span-5"
+                      className="text-[15.5px] font-medium text-[#e6e8ec] md:col-span-5"
                     >
                       Acompañarlo con
                     </label>
@@ -398,6 +402,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
                           acompanarCon: e.target.value as AcompanarCulto,
                         }))
                       }
+                      title={tip('Añade línea superior, guiones o marco sutil al nombre del culto', 'Adds a top line, dashes, or subtle frame around the service name')}
                       className="min-h-[56px] w-full rounded-[12px] border border-[#343a47] bg-[#12151b] p-[16px] text-[18px] text-white focus:border-[#F2A65A] focus:outline-hidden md:col-span-7"
                     >
                       <option value="ninguno">Ninguno</option>
@@ -410,7 +415,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
                   <div className="flex flex-col gap-2 md:grid md:grid-cols-12 md:items-center md:gap-3">
                     <label
                       htmlFor="ajuste-distancia"
-                      className="text-[15px] text-[#c7ccd6] md:col-span-5"
+                      className="text-[15.5px] font-medium text-[#e6e8ec] md:col-span-5"
                     >
                       Distancia desde el borde inferior
                     </label>
@@ -441,7 +446,7 @@ export const PantallaModal: React.FC<PantallaModalProps> = ({
                         }}
                         className="min-h-[56px] w-24 rounded-[12px] border border-[#343a47] bg-[#12151b] p-[16px] text-right font-mono-tabular text-[18px] text-white focus:border-[#F2A65A] focus:outline-hidden"
                       />
-                      <span className="text-[15px] text-[#9ca3b0]">px</span>
+                      <span className="text-[16px] text-[#b4bac6]">px</span>
                     </div>
                   </div>
                 </div>
